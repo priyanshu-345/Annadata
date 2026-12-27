@@ -63,10 +63,8 @@ def _headers(extra: Optional[Dict[str, str]] = None, prefer: Optional[str] = Non
         "apikey": key,
         "Content-Type": "application/json",
     }
-    # Legacy JWT keys (eyJ...) work in Authorization Bearer; new sb_publishable_/sb_secret_ keys work via apikey
-    if key.startswith("eyJ") or key.startswith("sb_secret_"):
-        h["Authorization"] = f"Bearer {key}"
-    elif key:
+    # Legacy JWT keys (eyJ...) require Authorization Bearer; new sb_* keys authenticate via apikey header
+    if key.startswith("eyJ"):
         h["Authorization"] = f"Bearer {key}"
     if prefer:
         h["Prefer"] = prefer

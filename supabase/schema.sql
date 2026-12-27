@@ -601,6 +601,23 @@ CREATE POLICY "public_read_harvest_batches" ON public.harvest_batches FOR SELECT
 DROP POLICY IF EXISTS "public_read_online_vendors" ON public.vc_vendors;
 CREATE POLICY "public_read_online_vendors" ON public.vc_vendors FOR SELECT USING (true);
 
+-- ---------- ROLE GRANTS (required for new Supabase sb_secret_/sb_publishable_ keys) ----------
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
+
+-- Public read-only access ONLY on public QR/marketplace verification tables
+GRANT SELECT ON
+    public.mandi_auctions,
+    public.vt_batches,
+    public.vt_blockchain_blocks,
+    public.vt_custody_events,
+    public.harvest_batches,
+    public.vc_vendors
+TO anon, authenticated;
+
 -- ---------- STORAGE BUCKETS ----------
 INSERT INTO storage.buckets (id, name, public)
 VALUES
