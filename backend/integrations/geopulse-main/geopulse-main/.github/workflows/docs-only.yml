@@ -1,0 +1,101 @@
+name: Update Docs Only
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '26.10.0'
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Read GitHub repository stats
+        id: github-stats
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stars="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.stargazers_count')"
+          forks="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.forks_count')"
+
+          [[ "$stars" =~ ^[0-9]+$ ]] && [[ "$forks" =~ ^[0-9]+$ ]]
+
+          echo "stars=$stars" >> "$GITHUB_OUTPUT"
+          echo "forks=$forks" >> "$GITHUB_OUTPUT"
+          echo "Publishing $stars stars and $forks forks"
+
+      - name: Restore existing Helm charts from gh-pages
+        run: |
+          echo "Fetching existing charts from gh-pages branch..."
+
+          git fetch origin gh-pages
+
+          git checkout origin/gh-pages -- charts/ || echo "⚠️ No charts found on gh-pages"
+
+          if [ -d "charts" ]; then
+            echo "✅ Found existing charts"
+            mkdir -p docs-website/static
+          
+            # Remove any local static/charts to ensure clean state
+            rm -rf docs-website/static/charts
+          
+            # Move the restored charts folder to static assets
+            mv charts docs-website/static/
+          
+            echo "Charts restored:"
+            ls -lh docs-website/static/charts
+          else
+            echo "⚠️ No existing charts found — deploying docs without charts"
+          fi
+
+      - name: Install dependencies
+        run: |
+          cd docs-website
+          npm ci
+
+      - name: Validate OpenAPI specification files
+        run: |
+          test -f docs/openapi/openapi.json
+          test -f docs/openapi/openapi.yaml
+
+      - name: Generate REST API documentation
+        run: |
+          cd docs-website
+          npm run api:gen
+
+      - name: Validate generated REST API documentation
+        run: |
+          test -d docs-website/docs/api/reference
+          test -f docs-website/docs/api/reference/sidebar.ts
+          GENERATED_PAGE="$(find docs-website/docs/api/reference -name '*.mdx' -print -quit)"
+          if [ -z "$GENERATED_PAGE" ]; then
+            echo "No generated REST API documentation pages found"
+            exit 1
+          fi
+
+      - name: Deploy documentation
+        env:
+          GIT_USER: ${{ github.actor }}
+          GIT_PASS: ${{ secrets.GITHUB_TOKEN }}
+          GEOPULSE_GITHUB_STARS: ${{ steps.github-stats.outputs.stars }}
+          GEOPULSE_GITHUB_FORKS: ${{ steps.github-stats.outputs.forks }}
+        run: |
+          cd docs-website
+          npm run deploy

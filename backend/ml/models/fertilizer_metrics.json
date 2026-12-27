@@ -1,0 +1,9 @@
+{
+  "model_name": "Fertilizer Prediction (RandomForest Pipeline)",
+  "dataset": "fertilizer.csv",
+  "rows_used": 99,
+  "num_classes": 7,
+  "test_accuracy": 0.95,
+  "macro_f1": 0.8095,
+  "note": "Small prototype benchmark (~100 rows); combine with Soil Health Card lab rules for production."
+}

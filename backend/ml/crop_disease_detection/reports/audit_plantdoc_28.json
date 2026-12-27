@@ -1,0 +1,35 @@
+{
+  "dataset_name": "plantdoc_28",
+  "root_dir": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\data\\disease\\extracted\\PlantDoc-Dataset-master",
+  "exists": true,
+  "classes": [
+    "Apple leaf",
+    "Blueberry leaf",
+    "Cherry leaf",
+    "Squash Powdery mildew leaf",
+    "Strawberry leaf",
+    "Tomato Early blight leaf",
+    "Tomato leaf yellow virus",
+    "grape leaf"
+  ],
+  "class_counts": {
+    "Apple leaf": 1,
+    "Blueberry leaf": 1,
+    "Cherry leaf": 1,
+    "Squash Powdery mildew leaf": 2,
+    "Strawberry leaf": 1,
+    "Tomato Early blight leaf": 1,
+    "Tomato leaf yellow virus": 1,
+    "grape leaf": 1
+  },
+  "total_files_scanned": 9,
+  "valid_unique_images": 9,
+  "corrupted_files": [],
+  "exact_duplicate_files": [],
+  "near_duplicate_pairs": 0,
+  "min_class_count": 1,
+  "max_class_count": 2,
+  "imbalance_ratio": 2.0,
+  "ready_for_70_15_15_split": false,
+  "note": "Insufficient images per class for reliable 70/15/15 split (classes=8, min_per_class=1). Download full dataset before training."
+}

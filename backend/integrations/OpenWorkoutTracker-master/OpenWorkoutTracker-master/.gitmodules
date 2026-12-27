@@ -1,0 +1,15 @@
+[submodule "core-plot"]
+	path = core-plot
+	url = https://github.com/msimms/core-plot
+[submodule "LibMath"]
+	path = LibMath
+	url = https://github.com/msimms/LibMath
+[submodule "PeakFinder"]
+	path = PeakFinder
+	url = https://github.com/msimms/PeakFinder
+[submodule "LibBluetooth"]
+	path = LibBluetooth
+	url = https://github.com/msimms/LibBluetooth
+[submodule "SimpleSwiftCharts"]
+	path = SimpleSwiftCharts
+	url = https://github.com/msimms/SimpleSwiftCharts

@@ -1,0 +1,58 @@
+{
+  "model": "MobileNetV3-Small + HSV/Lesion Features + L2 LogisticRegression",
+  "dataset": "rice_leaf_diseases",
+  "num_images": 120,
+  "num_classes": 3,
+  "classes": [
+    "Bacterial leaf blight",
+    "Brown spot",
+    "Leaf smut"
+  ],
+  "class_counts": {
+    "Bacterial leaf blight": 40,
+    "Brown spot": 40,
+    "Leaf smut": 40
+  },
+  "cv5_accuracy": 0.925,
+  "cv5_macro_f1": 0.925,
+  "best_C": 0.05,
+  "confusion_matrix": [
+    [
+      38,
+      0,
+      2
+    ],
+    [
+      0,
+      38,
+      2
+    ],
+    [
+      1,
+      4,
+      35
+    ]
+  ],
+  "per_class": {
+    "Bacterial leaf blight": {
+      "precision": 0.9744,
+      "recall": 0.95,
+      "f1": 0.962,
+      "support": 40
+    },
+    "Brown spot": {
+      "precision": 0.9048,
+      "recall": 0.95,
+      "f1": 0.9268,
+      "support": 40
+    },
+    "Leaf smut": {
+      "precision": 0.8974,
+      "recall": 0.875,
+      "f1": 0.8861,
+      "support": 40
+    }
+  },
+  "trained_at": "2026-12-24T16:21:55.437310+00:00",
+  "honest_note": "Trained & evaluated strictly with Stratified 5-Fold CV on 120 real DSLR rice leaf images (no healthy rice class in dataset yet; outdoor phone photos may score lower than DSLR)."
+}

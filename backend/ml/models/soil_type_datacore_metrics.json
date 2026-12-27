@@ -1,0 +1,17 @@
+{
+  "model": "RandomForest",
+  "dataset": "data_core.csv (8,000 rows)",
+  "rows": 8000,
+  "classes": [
+    "Black",
+    "Clayey",
+    "Loamy",
+    "Red",
+    "Sandy"
+  ],
+  "cv5_accuracy": 0.2011,
+  "test_accuracy": 0.2125,
+  "macro_f1": 0.2111,
+  "random_baseline": 0.2,
+  "note": "Trained on all 8,000 rows of uploaded data_core.csv. Honest CV reported (if synthetic features overlap across soil labels, accuracy remains near random ~20%)."
+}

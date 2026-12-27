@@ -1,0 +1,25 @@
+{
+  "dataset_name": "rice_leaf_diseases",
+  "root_dir": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\datasets\\rice_leaf_diseases",
+  "exists": true,
+  "classes": [
+    "Bacterial leaf blight",
+    "Brown spot",
+    "Leaf smut"
+  ],
+  "class_counts": {
+    "Bacterial leaf blight": 40,
+    "Brown spot": 40,
+    "Leaf smut": 40
+  },
+  "total_files_scanned": 120,
+  "valid_unique_images": 120,
+  "corrupted_files": [],
+  "exact_duplicate_files": [],
+  "near_duplicate_pairs": 0,
+  "min_class_count": 40,
+  "max_class_count": 40,
+  "imbalance_ratio": 1.0,
+  "ready_for_70_15_15_split": true,
+  "note": ""
+}

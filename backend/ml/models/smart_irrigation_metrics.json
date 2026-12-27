@@ -1,0 +1,16 @@
+{
+  "model": "LogisticRegression",
+  "dataset": "Smart_Farming_Crop_Yield_2024.csv (500 rows)",
+  "rows": 500,
+  "classes": [
+    "Drip",
+    "Manual",
+    "Rainfed",
+    "Sprinkler"
+  ],
+  "cv5_accuracy": 0.265,
+  "test_accuracy": 0.3,
+  "macro_f1": 0.269,
+  "random_baseline": 0.25,
+  "note": "Irrigation method classifier (Rainfed/Drip/Sprinkler/Manual) trained on 500 smart-farm sensor rows."
+}

@@ -1,0 +1,22 @@
+{
+  "modelFile": "anumaan_fruit_model.pkl",
+  "classes": [
+    "apple",
+    "tomato",
+    "pomegranate",
+    "orange",
+    "mango",
+    "peach",
+    "lemon",
+    "banana",
+    "pear",
+    "guava",
+    "plum"
+  ],
+  "numClasses": 11,
+  "samplesPerClass": 320,
+  "totalCalibrationSamples": 3520,
+  "dataSource": "synthetic_parametric_priors (LAB/HSV/Shape) + fused at runtime with cached MobileNetV3-Small ImageNet-1K CNN",
+  "internalCalibrationHoldoutAcc": 0.8849,
+  "honestNote": "This accuracy reflects separation on parametric color+shape priors, NOT real-world unseen orchard photo accuracy. Upload real labeled fruit photos to backend/datasets/fruit_verified_labels/ to fine-tune for field benchmarks."
+}

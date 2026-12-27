@@ -1,0 +1,50 @@
+package org.github.tess1o.geopulse.streaming.model.dto;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.github.tess1o.geopulse.geocoding.dto.LocationTimezoneDTO;
+import org.github.tess1o.geopulse.shared.geo.GpsPoint;
+
+import java.time.Instant;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class TimelineStayLocationDTO implements GpsPoint {
+    private Long id;  // Database ID for the stay
+    private Instant timestamp;
+
+    // Location source references - exactly one will be populated
+    private Long favoriteId;        // Reference to FavoritesEntity.id if location came from favorite
+    private Long geocodingId;       // Reference to ReverseGeocodingLocationEntity.id if location came from geocoding
+
+    // Cached location name for display (resolved at creation time)
+    private String locationName;
+    private String visitName;
+    private int activeEditCount;
+
+    // City and country information (from favorite or geocoding location)
+    private String city;
+    private String country;
+
+    /** Why the timeline engine created this event as it is; absent until the timeline is regenerated. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private TimelineExplanationDTO explanation;
+
+    /**
+     * Duration of stay in seconds
+     */
+    private long stayDuration;
+    private double latitude;
+    private double longitude;
+
+    /**
+     * Local timezone of the stay. Only set when the client requests location timezones.
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private LocationTimezoneDTO locationTimezone;
+}

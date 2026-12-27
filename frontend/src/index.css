@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+:root {
+  --bg-parchment: #F4F7F4;
+  --bg-card: #FFFFFF;
+  --bg-muted: #ECF1EC;
+  --border-subtle: #DCE4DC;
+  --forest-950: #072116;
+  --forest-900: #0A2F1F;
+  --forest-800: #0F472F;
+  --forest-700: #059669;
+  --forest-600: #10B981;
+  --forest-100: #E6F7F0;
+  --harvest-600: #D97706;
+  --harvest-500: #F59E0B;
+  --harvest-100: #FEF3C7;
+  --ink-900: #0F1F18;
+  --ink-600: #46574E;
+  --ink-400: #76887E;
+}
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(circle at 0% 0%, #EAF4EE 0%, #F4F7F4 38%, #F8F6F1 100%);
+    color: var(--ink-900);
+    height: auto;
+    overflow-y: auto;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    height: auto;
+    overflow-x: clip;
+    overflow-y: visible;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  img, video, canvas, svg {
+    max-width: 100%;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #C2CDC2;
+  border-radius: 9999px;
+}
+
+.card-surface {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.15rem;
+  box-shadow: 0 2px 10px -4px rgba(10, 47, 31, 0.06);
+}
+
+.card-surface:hover {
+  border-color: #C4D6C8;
+}
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 9999px;
+  padding: 0.22rem 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+.animate-pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-up {
+  animation: slide-up 0.28s ease-out both;
+}
+
+/* Cleanly suppress Google Translate's injected top toolbar while keeping live whole-site translation active */
+#google_translate_element {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  width: 0 !important;
+  overflow: hidden !important;
+}
+iframe.goog-te-banner-frame,
+.goog-te-banner-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-tooltip,
+.goog-tooltip:hover {
+  display: none !important;
+  visibility: hidden !important;
+}
+body {
+  top: 0px !important;
+  position: static !important;
+  overflow-y: visible !important;
+}
+font[style*="background-color"] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}

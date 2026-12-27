@@ -1,0 +1,256 @@
+package org.github.tess1o.geopulse.auth;
+
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.http.ContentType;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+import org.github.tess1o.geopulse.auth.model.AuthResponse;
+import org.github.tess1o.geopulse.auth.service.AuthenticationService;
+import org.github.tess1o.geopulse.db.PostgisTestResource;
+import org.github.tess1o.geopulse.testsupport.TestIds;
+import org.github.tess1o.geopulse.user.service.UserService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.*;
+
+@QuarkusTest
+@QuarkusTestResource(value = PostgisTestResource.class)
+public class AuthorizationIntegrationTest {
+
+    @Inject
+    UserService userService;
+    @Inject
+    AuthenticationService authenticationService;
+
+    private String validJwtToken;
+    private String testEmail;
+    private String expiredJwtToken;
+
+    @BeforeEach
+    @Transactional
+    public void setup() {
+        testEmail = TestIds.uniqueEmail("auth-it-user");
+        userService.registerUser(testEmail, "password123", "Test User", "Europe/Kyiv");
+        // Generate valid JWT token
+        AuthResponse authResponse = authenticationService.authenticate(testEmail, "password123");
+        validJwtToken = authResponse.getAccessToken();
+        // Create an expired token (manually crafted for testing - in real scenarios this would be naturally expired)
+        expiredJwtToken = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL2dlb3B1bHNlLnRlc3NpbyIsInN1YiI6IjEyMyIsImV4cCI6MTYwMDAwMDAwMCwiaWF0IjoxNjAwMDAwMDAwfQ.invalid";
+    }
+    /**
+     * Test Case 1: Accessing protected endpoint without any authentication
+     * Expected: 401 Unauthorized
+     */
+    @Test
+    public void testAccessProtectedEndpointWithoutAuthentication() {
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/api/v1/friends")
+                .then()
+                .statusCode(401);
+    }
+    /**
+     * Test Case 2: Accessing protected endpoint with invalid JWT token
+     * Expected: 401 Unauthorized
+     */
+    @Test
+    public void testAccessProtectedEndpointWithInvalidToken() {
+        given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", "Bearer invalid-token-here")
+                .when()
+                .get("/api/v1/friends")
+                .then()
+                .statusCode(401);
+    }
+    /**
+     * Test Case 3: Accessing protected endpoint with expired JWT token
+     * Expected: 401 Unauthorized
+     */
+    @Test
+    public void testAccessProtectedEndpointWithExpiredToken() {
+        given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", "Bearer " + expiredJwtToken)
+                .when()
+                .get("/api/v1/friends")
+                .then()
+                .statusCode(401);
+    }
+    /**
+     * Test Case 4: Accessing protected endpoint with malformed Authorization header
+     * Expected: 401 Unauthorized
+     */
+    @Test
+    public void testAccessProtectedEndpointWithMalformedAuthHeader() {
+        given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", "InvalidFormat " + validJwtToken)
+                .when()
+                .get("/api/v1/favorites")
+                .then()
+                .statusCode(401);
+    }
+    /**
+     * Test Case 5: Accessing protected endpoint with valid JWT token
+     * Expected: 200 OK (or appropriate success status)
+     */
+    @Test
+    public void testAccessProtectedEndpointWithValidToken() {
+        given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", "Bearer " + validJwtToken)
+                .when()
+                .get("/api/v1/friends")
+                .then()
+                .statusCode(200)
+                .body("$", notNullValue());
+    }
+    /**
+     * Multiple protected endpoints requiring USER role
+     * Expected: All should deny access without authentication
+     */
+    @Test
+    public void testMultipleProtectedEndpointsWithoutAuth() {
+        // Test Friends endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/api/v1/friends")
+                .then()
+                .statusCode(401);
+        // Test Favorites endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/api/v1/favorites")
+                .then()
+                .statusCode(401);
+        // Test Statistics endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/api/v1/statistics")
+                .then()
+                .statusCode(401);
+        // Test GPS Source Config endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/api/v1/gps/sources")
+                .then()
+                .statusCode(401);
+        // Test Timeline endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/api/v1/timeline")
+                .then()
+                .statusCode(401);
+    }
+    /**
+     * @PermitAll endpoints should work without authentication
+     * Expected: These should be accessible without JWT token
+     */
+    @Test
+    public void testPermitAllEndpointsWithoutAuth() {
+        String newUserEmail = TestIds.uniqueEmail("permit-all-register");
+        // Test user registration endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                            "email": "%s",
+                            "password": "NewPassword123!",
+                            "fullName": "New User"
+                        }
+                        """.formatted(newUserEmail))
+                .when()
+                .post("/api/v1/registrations")
+                .then()
+                .statusCode(201)
+                .body("fullName", equalTo("New User"))
+                .body("role", equalTo("USER"))
+                .body("email", equalTo(newUserEmail));
+        // Test login endpoint
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                            "email": "%s",
+                            "password": "password123"
+                        }
+                        """.formatted(testEmail))
+                .when()
+                .post("/api/v1/auth/sessions")
+                .then()
+                .statusCode(200)
+                .cookie("gp_session", notNullValue());
+    }
+    /**
+     * Test DELETE operations require authentication.
+     * Authenticated not-found and ownership contracts are covered by FavoritesResourceContractTest.
+     */
+    @Test
+    public void testDeleteOperationsRequireAuth() {
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .delete("/api/v1/favorites/1")
+                .then()
+                .statusCode(401);
+    }
+    @Test
+    public void testPostOperationsRequireAuth() {
+        // Test adding favorite without authentication
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                            "name": "Test Location",
+                            "lat": 40.7128,
+                            "lon": -74.0060
+                        }
+                        """)
+                .when()
+                .post("/api/v1/favorites/points")
+                .then()
+                .statusCode(401);
+    }
+    @Test
+    public void testSecurityEnforcementDemonstration() {
+        String demoEmail = TestIds.uniqueEmail("auth-it-demo");
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/api/v1/friends")
+                .then()
+                .statusCode(401)
+                .log().body(); // Log the error response
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                            "email": "%s",
+                            "password": "DemoPassword123!"
+                        }
+                        """.formatted(demoEmail))
+                .when()
+                .post("/api/v1/auth/sessions")
+                .then()
+                .statusCode(anyOf(is(200), is(401))) // 401 if user doesn't exist, which is fine
+                .log().body();
+        given()
+                .contentType(ContentType.JSON)
+                .header("Authorization", "Bearer " + validJwtToken)
+                .when()
+                .get("/api/v1/friends")
+                .then()
+                .statusCode(200)
+                .log().body();
+    }
+}

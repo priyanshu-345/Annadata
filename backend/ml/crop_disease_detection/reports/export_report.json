@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "arch": "mobilenet_v3",
+  "source_checkpoint": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\models\\rice_mobilenet_v3_best.pt",
+  "onnx_path": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\exports\\best_rice_mobilenet_v3.onnx",
+  "onnx_bytes": 4311583,
+  "labels_path": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\exports\\labels.txt",
+  "onnxruntime_parity_max_abs_diff": 5.1e-07,
+  "onnxruntime_verified": true,
+  "tflite_conversion_note": "PyTorch->ONNX export succeeded & verified with onnxruntime. tf2onnx installed=False. Existing PlantVillage 39-class TFLite model preserved at C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\models\\plantvillage_39\\model.tflite (exists=True)."
+}

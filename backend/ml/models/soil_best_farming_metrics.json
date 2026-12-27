@@ -1,0 +1,9 @@
+{
+  "model": "Soft-Voting Ensemble (RandomForest + ExtraTrees)",
+  "dataset": "Crop_recommendation.csv",
+  "rows": 2200,
+  "crops_count": 22,
+  "cv5_accuracy": 0.9955,
+  "cv5_macro_f1": 0.9955,
+  "trained_at": "2026-12-25T08:35:15.594441+00:00"
+}

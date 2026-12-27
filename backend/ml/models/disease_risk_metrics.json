@@ -1,0 +1,16 @@
+{
+  "model": "ExtraTrees",
+  "dataset": "Smart_Farming_Crop_Yield_2024.csv (500 rows)",
+  "rows": 500,
+  "classes": [
+    "Healthy",
+    "Mild",
+    "Moderate",
+    "Severe"
+  ],
+  "cv5_accuracy": 0.23,
+  "test_accuracy": 0.26,
+  "macro_f1": 0.2491,
+  "random_baseline": 0.25,
+  "note": "Sensor/NDVI/weather disease risk screening model (prototype on 500 rows). Always pair with leaf camera CNN + field inspection."
+}

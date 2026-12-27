@@ -1,0 +1,10 @@
+{
+  "model_name": "PlantDoc Field Disease CNN (mobilenet_v3_small)",
+  "dataset": "PlantDoc-Dataset (real outdoor field images)",
+  "arch": "mobilenet_v3_small",
+  "num_classes": 28,
+  "epochs": 6,
+  "best_val_accuracy": 0.4095,
+  "best_macro_f1": 0.3776,
+  "data_dir": "c:\\Users\\hp\\Desktop\\Annadata\\ml\\data\\disease\\extracted\\PlantDoc-Dataset-master\\train"
+}

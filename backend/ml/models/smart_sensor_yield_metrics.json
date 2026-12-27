@@ -1,0 +1,10 @@
+{
+  "model": "RandomForest",
+  "dataset": "Smart_Farming_Crop_Yield_2024.csv (500 rows)",
+  "rows": 500,
+  "cv5_r2": -0.0445,
+  "test_r2": -0.0383,
+  "test_mae_kg_ha": 1055.3,
+  "mean_yield_kg_ha": 4032.9,
+  "note": "Sensor + NDVI + irrigation yield prototype (500 rows). For district-scale yield, India govt yield_model.pkl (236k rows, R2 0.945) remains primary."
+}

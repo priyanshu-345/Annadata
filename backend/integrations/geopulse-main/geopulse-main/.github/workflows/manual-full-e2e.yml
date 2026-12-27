@@ -1,0 +1,15 @@
+name: Manual Full E2E
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: manual-full-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-e2e-tests:
+    name: Full E2E Test Suite
+    uses: ./.github/workflows/e2e-full.yml
+    with:
+      retention-days: 14

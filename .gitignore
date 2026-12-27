@@ -1,0 +1,51 @@
+# Environment & secrets (NEVER commit real credentials!)
+.env
+*.env
+!.env.example
+backend/.env
+frontend/.env
+*.pem
+*.key
+*.keystore
+*.jks
+
+# Dependencies & build outputs
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+build/
+.vite/
+
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Local runtime SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Large binary model >100 MB (exceeds GitHub 100 MB single-file limit)
+# Reproducible via: python backend/ml/train_all_uploaded_datasets.py
+backend/ml/models/fertilizer_datacore_model.pkl
+
+# Generated duplicate split copies (source images live in backend/datasets/rice_leaf_diseases/)
+backend/ml/crop_disease_detection/dataset/split/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Upstream FruitNeRF missing Git LFS pointer stubs (real binaries not present in zip)
+backend/integrations/FruitNeRF-main/FruitNeRF-main/.gitattributes
+backend/integrations/FruitNeRF-main/FruitNeRF-main/clustering/*.ply
+backend/integrations/FruitNeRF-main/FruitNeRF-main/images/
+

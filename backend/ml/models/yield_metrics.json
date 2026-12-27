@@ -1,0 +1,10 @@
+{
+  "model_name": "India Crop Yield (HistGradientBoostingRegressor)",
+  "dataset": "crop_production.csv",
+  "rows_total_clean": 236288,
+  "rows_trained_on": 60000,
+  "num_states": 33,
+  "num_crops": 105,
+  "test_mae_t_per_ha": 0.742,
+  "test_r2": 0.9449
+}

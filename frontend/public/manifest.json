@@ -1,0 +1,10 @@
+{
+  "name": "Annadata · AGRI-NEXUS AI",
+  "short_name": "Annadata AI",
+  "description": "Complete AI-powered agriculture operating system for Indian farmers — Soil to Export.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F4EE",
+  "theme_color": "#14532D",
+  "icons": []
+}

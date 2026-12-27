@@ -1,0 +1,10 @@
+{
+  "model_name": "Crop Recommendation (RandomForestClassifier)",
+  "dataset": "Crop_recommendation.csv",
+  "rows_used": 2200,
+  "num_classes": 22,
+  "test_accuracy": 0.9955,
+  "macro_f1": 0.9955,
+  "cv5_accuracy_mean": 0.9941,
+  "cv5_accuracy_std": 0.0027
+}

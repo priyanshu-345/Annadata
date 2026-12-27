@@ -1,0 +1,16 @@
+{
+  "model_name": "Soil Type Identifier (RandomForest)",
+  "dataset": "fertilizer.csv (Soil Type target)",
+  "rows_used": 99,
+  "classes": [
+    "Black",
+    "Clayey",
+    "Loamy",
+    "Red",
+    "Sandy"
+  ],
+  "test_accuracy": 0.3182,
+  "macro_f1": 0.3022,
+  "cv5_accuracy_mean": 0.3542,
+  "note": "Small public benchmark (99 rows); pair with lab texture sieve/hydrometer test & OpenCV surface check."
+}

@@ -1,0 +1,16 @@
+{
+  "model": "Ridge(log-price)",
+  "dataset": "csv -> mandi_prices.csv (Agmarknet snapshot)",
+  "rows": 2214,
+  "arrival_date": "04/03/2019",
+  "states_count": 26,
+  "districts_count": 174,
+  "markets_count": 326,
+  "commodities_count": 155,
+  "cv5_r2_log": 0.7681,
+  "test_r2_log": 0.787,
+  "test_r2_inr": 0.6001,
+  "test_mae_inr": 717.0,
+  "test_median_ae_inr": 347.2,
+  "note": "Predicts INR/quintal across 326 real Indian mandis & 155 commodities. Snapshot date: 04/03/2019 (scale for current inflation/MSP)."
+}

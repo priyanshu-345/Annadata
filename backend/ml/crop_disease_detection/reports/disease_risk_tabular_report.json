@@ -1,0 +1,431 @@
+{
+  "exists": true,
+  "dataset": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\datasets\\Smart_Farming_Crop_Yield_2024.csv",
+  "rows": 500,
+  "split_counts": {
+    "train": 350,
+    "val": 75,
+    "test": 75
+  },
+  "classes": [
+    "Healthy",
+    "Mild",
+    "Moderate",
+    "Severe"
+  ],
+  "random_baseline": 0.25,
+  "best_model": "extra_trees",
+  "saved_model": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\models\\disease_risk_tabular_best.pkl",
+  "confusion_matrix_png": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\reports\\disease_risk_tabular_confusion_matrix.png",
+  "comparisons": {
+    "logistic_regression": {
+      "val_metrics": {
+        "accuracy": 0.2,
+        "macro_precision": 0.1985,
+        "macro_recall": 0.1963,
+        "macro_f1": 0.1953,
+        "weighted_precision": 0.2009,
+        "weighted_recall": 0.2,
+        "weighted_f1": 0.1984,
+        "confusion_matrix": [
+          [
+            5,
+            3,
+            3,
+            8
+          ],
+          [
+            3,
+            5,
+            5,
+            6
+          ],
+          [
+            2,
+            5,
+            1,
+            9
+          ],
+          [
+            6,
+            7,
+            3,
+            4
+          ]
+        ],
+        "class_names": [
+          "Healthy",
+          "Mild",
+          "Moderate",
+          "Severe"
+        ],
+        "per_class": {
+          "Healthy": {
+            "precision": 0.3125,
+            "recall": 0.2632,
+            "f1_score": 0.2857,
+            "support": 19
+          },
+          "Mild": {
+            "precision": 0.25,
+            "recall": 0.2632,
+            "f1_score": 0.2564,
+            "support": 19
+          },
+          "Moderate": {
+            "precision": 0.0833,
+            "recall": 0.0588,
+            "f1_score": 0.069,
+            "support": 17
+          },
+          "Severe": {
+            "precision": 0.1481,
+            "recall": 0.2,
+            "f1_score": 0.1702,
+            "support": 20
+          }
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.24,
+        "macro_precision": 0.2336,
+        "macro_recall": 0.2422,
+        "macro_f1": 0.2336,
+        "weighted_precision": 0.2315,
+        "weighted_recall": 0.24,
+        "weighted_f1": 0.2314,
+        "confusion_matrix": [
+          [
+            2,
+            7,
+            5,
+            6
+          ],
+          [
+            2,
+            6,
+            2,
+            8
+          ],
+          [
+            4,
+            4,
+            4,
+            5
+          ],
+          [
+            4,
+            6,
+            4,
+            6
+          ]
+        ],
+        "class_names": [
+          "Healthy",
+          "Mild",
+          "Moderate",
+          "Severe"
+        ],
+        "per_class": {
+          "Healthy": {
+            "precision": 0.1667,
+            "recall": 0.1,
+            "f1_score": 0.125,
+            "support": 20
+          },
+          "Mild": {
+            "precision": 0.2609,
+            "recall": 0.3333,
+            "f1_score": 0.2927,
+            "support": 18
+          },
+          "Moderate": {
+            "precision": 0.2667,
+            "recall": 0.2353,
+            "f1_score": 0.25,
+            "support": 17
+          },
+          "Severe": {
+            "precision": 0.24,
+            "recall": 0.3,
+            "f1_score": 0.2667,
+            "support": 20
+          }
+        }
+      }
+    },
+    "random_forest": {
+      "val_metrics": {
+        "accuracy": 0.2133,
+        "macro_precision": 0.1984,
+        "macro_recall": 0.2081,
+        "macro_f1": 0.1996,
+        "weighted_precision": 0.2011,
+        "weighted_recall": 0.2133,
+        "weighted_f1": 0.2036,
+        "confusion_matrix": [
+          [
+            4,
+            4,
+            2,
+            9
+          ],
+          [
+            5,
+            5,
+            3,
+            6
+          ],
+          [
+            2,
+            8,
+            1,
+            6
+          ],
+          [
+            7,
+            4,
+            3,
+            6
+          ]
+        ],
+        "class_names": [
+          "Healthy",
+          "Mild",
+          "Moderate",
+          "Severe"
+        ],
+        "per_class": {
+          "Healthy": {
+            "precision": 0.2222,
+            "recall": 0.2105,
+            "f1_score": 0.2162,
+            "support": 19
+          },
+          "Mild": {
+            "precision": 0.2381,
+            "recall": 0.2632,
+            "f1_score": 0.25,
+            "support": 19
+          },
+          "Moderate": {
+            "precision": 0.1111,
+            "recall": 0.0588,
+            "f1_score": 0.0769,
+            "support": 17
+          },
+          "Severe": {
+            "precision": 0.2222,
+            "recall": 0.3,
+            "f1_score": 0.2553,
+            "support": 20
+          }
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.3333,
+        "macro_precision": 0.362,
+        "macro_recall": 0.3305,
+        "macro_f1": 0.3338,
+        "weighted_precision": 0.3572,
+        "weighted_recall": 0.3333,
+        "weighted_f1": 0.3332,
+        "confusion_matrix": [
+          [
+            6,
+            2,
+            1,
+            11
+          ],
+          [
+            4,
+            5,
+            2,
+            7
+          ],
+          [
+            3,
+            4,
+            5,
+            5
+          ],
+          [
+            5,
+            4,
+            2,
+            9
+          ]
+        ],
+        "class_names": [
+          "Healthy",
+          "Mild",
+          "Moderate",
+          "Severe"
+        ],
+        "per_class": {
+          "Healthy": {
+            "precision": 0.3333,
+            "recall": 0.3,
+            "f1_score": 0.3158,
+            "support": 20
+          },
+          "Mild": {
+            "precision": 0.3333,
+            "recall": 0.2778,
+            "f1_score": 0.303,
+            "support": 18
+          },
+          "Moderate": {
+            "precision": 0.5,
+            "recall": 0.2941,
+            "f1_score": 0.3704,
+            "support": 17
+          },
+          "Severe": {
+            "precision": 0.2812,
+            "recall": 0.45,
+            "f1_score": 0.3462,
+            "support": 20
+          }
+        }
+      }
+    },
+    "extra_trees": {
+      "val_metrics": {
+        "accuracy": 0.24,
+        "macro_precision": 0.1962,
+        "macro_recall": 0.2316,
+        "macro_f1": 0.2068,
+        "weighted_precision": 0.2017,
+        "weighted_recall": 0.24,
+        "weighted_f1": 0.2133,
+        "confusion_matrix": [
+          [
+            6,
+            3,
+            0,
+            10
+          ],
+          [
+            4,
+            4,
+            3,
+            8
+          ],
+          [
+            1,
+            5,
+            0,
+            11
+          ],
+          [
+            7,
+            5,
+            0,
+            8
+          ]
+        ],
+        "class_names": [
+          "Healthy",
+          "Mild",
+          "Moderate",
+          "Severe"
+        ],
+        "per_class": {
+          "Healthy": {
+            "precision": 0.3333,
+            "recall": 0.3158,
+            "f1_score": 0.3243,
+            "support": 19
+          },
+          "Mild": {
+            "precision": 0.2353,
+            "recall": 0.2105,
+            "f1_score": 0.2222,
+            "support": 19
+          },
+          "Moderate": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1_score": 0.0,
+            "support": 17
+          },
+          "Severe": {
+            "precision": 0.2162,
+            "recall": 0.4,
+            "f1_score": 0.2807,
+            "support": 20
+          }
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.2933,
+        "macro_precision": 0.4643,
+        "macro_recall": 0.2842,
+        "macro_f1": 0.265,
+        "weighted_precision": 0.4479,
+        "weighted_recall": 0.2933,
+        "weighted_f1": 0.2709,
+        "confusion_matrix": [
+          [
+            9,
+            3,
+            0,
+            8
+          ],
+          [
+            5,
+            5,
+            0,
+            8
+          ],
+          [
+            5,
+            4,
+            1,
+            7
+          ],
+          [
+            7,
+            6,
+            0,
+            7
+          ]
+        ],
+        "class_names": [
+          "Healthy",
+          "Mild",
+          "Moderate",
+          "Severe"
+        ],
+        "per_class": {
+          "Healthy": {
+            "precision": 0.3462,
+            "recall": 0.45,
+            "f1_score": 0.3913,
+            "support": 20
+          },
+          "Mild": {
+            "precision": 0.2778,
+            "recall": 0.2778,
+            "f1_score": 0.2778,
+            "support": 18
+          },
+          "Moderate": {
+            "precision": 1.0,
+            "recall": 0.0588,
+            "f1_score": 0.1111,
+            "support": 17
+          },
+          "Severe": {
+            "precision": 0.2333,
+            "recall": 0.35,
+            "f1_score": 0.28,
+            "support": 20
+          }
+        }
+      }
+    }
+  },
+  "honest_note": "Evaluated strictly on 70/15/15 stratified split. If accuracy remains near random baseline (~25%), it confirms synthetic feature overlap in Smart_Farming_Crop_Yield_2024.csv \u2014 always pair with leaf CNN + field scouting."
+}

@@ -1,0 +1,85 @@
+{
+  "model_name": "Soil Fertility Classifier (RandomForest (balanced))",
+  "dataset": "soil_fertility_real.csv (REAL 880-row lab chemistry: N,P,K,pH,EC,OC,S,Zn,Fe,Cu,Mn,B)",
+  "is_real_dataset": true,
+  "rows_used": 880,
+  "class_distribution": {
+    "Low": 401,
+    "Medium": 440,
+    "High": 39
+  },
+  "classes": [
+    "Low",
+    "Medium",
+    "High"
+  ],
+  "test_accuracy": 0.892,
+  "macro_f1": 0.6677,
+  "cv5_accuracy_mean": 0.9125,
+  "cv5_macro_f1_mean": 0.7669,
+  "leaderboard": [
+    {
+      "model": "RandomForest (balanced)",
+      "cv5_accuracy": 0.9125,
+      "cv5_macro_f1": 0.7669,
+      "test_accuracy": 0.892,
+      "test_macro_f1": 0.6677
+    },
+    {
+      "model": "ExtraTrees (balanced)",
+      "cv5_accuracy": 0.8989,
+      "cv5_macro_f1": 0.7315,
+      "test_accuracy": 0.8523,
+      "test_macro_f1": 0.6382
+    },
+    {
+      "model": "GradientBoosting",
+      "cv5_accuracy": 0.9011,
+      "cv5_macro_f1": 0.7614,
+      "test_accuracy": 0.8693,
+      "test_macro_f1": 0.6478
+    }
+  ],
+  "confusion_matrix": [
+    [
+      76,
+      4,
+      0
+    ],
+    [
+      5,
+      80,
+      3
+    ],
+    [
+      2,
+      5,
+      1
+    ]
+  ],
+  "top_features": {
+    "N": 0.3313,
+    "P": 0.1568,
+    "N_K_ratio": 0.1085,
+    "N_P_ratio": 0.0905,
+    "P_K_ratio": 0.0824,
+    "K": 0.032,
+    "Mn": 0.0301,
+    "Zn": 0.0216
+  },
+  "medians": {
+    "N": 257.0,
+    "P": 8.1,
+    "K": 475.0,
+    "pH": 7.5,
+    "EC": 0.545,
+    "OC": 0.59,
+    "S": 6.64,
+    "Zn": 0.36,
+    "Fe": 3.565,
+    "Cu": 0.93,
+    "Mn": 8.345,
+    "B": 0.405
+  },
+  "note": "Trained on real 880-row laboratory soil chemistry data (replaces synthetic benchmark). Class 'High' has only 39 lab rows \u2014 add more local SHC lab data to strengthen rare-class recall."
+}

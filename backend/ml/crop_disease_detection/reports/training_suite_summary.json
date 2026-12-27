@@ -1,0 +1,127 @@
+{
+  "run_at": "2026-12-27T13:17:50.356464+00:00",
+  "device": "cpu",
+  "seed": 42,
+  "split_ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "datasets": {
+    "rice_leaf_diseases": {
+      "valid_unique_images": 120,
+      "classes": [
+        "Bacterial leaf blight",
+        "Brown spot",
+        "Leaf smut"
+      ],
+      "class_counts": {
+        "Bacterial leaf blight": 40,
+        "Brown spot": 40,
+        "Leaf smut": 40
+      },
+      "corrupted_count": 0,
+      "exact_duplicate_count": 0,
+      "near_duplicate_pairs": 0,
+      "ready": true
+    },
+    "plantdoc_28": {
+      "valid_unique_images": 9,
+      "classes_with_images": [
+        "Apple leaf",
+        "Blueberry leaf",
+        "Cherry leaf",
+        "Squash Powdery mildew leaf",
+        "Strawberry leaf",
+        "Tomato Early blight leaf",
+        "Tomato leaf yellow virus",
+        "grape leaf"
+      ],
+      "ready": false,
+      "legacy_checkpoint_preserved": true,
+      "note": "Insufficient images per class for reliable 70/15/15 split (classes=8, min_per_class=1). Download full dataset before training."
+    },
+    "plantvillage_39": {
+      "raw_images_on_disk": 0,
+      "ready": false,
+      "legacy_tflite_preserved": true,
+      "legacy_tflite_bytes": 244376,
+      "note": "Raw PlantVillage images not stored locally; existing 39-class model.tflite preserved intact."
+    }
+  },
+  "trained_models": {
+    "rice_leaf_cnn": {
+      "task": "rice_leaf_diseases",
+      "best_arch": "mobilenet_v3",
+      "best_checkpoint": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\models\\rice_mobilenet_v3_best.pt",
+      "classes": [
+        "Bacterial leaf blight",
+        "Brown spot",
+        "Leaf smut"
+      ],
+      "crop": "Rice (Paddy)",
+      "img_size": 224,
+      "comparison": {
+        "mobilenet_v3": {
+          "status": "completed",
+          "weight_status": "imagenet_pretrained_cached",
+          "pretrained_loaded": true,
+          "total_params": 1075491,
+          "elapsed_sec": 194.45,
+          "epochs_run": 10,
+          "val_accuracy": 0.7222,
+          "val_macro_f1": 0.7222,
+          "test_accuracy": 0.7222,
+          "test_macro_f1": 0.7167,
+          "checkpoint": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\models\\rice_mobilenet_v3_best.pt",
+          "confusion_matrix_png": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\reports\\rice_mobilenet_v3_confusion_matrix.png",
+          "training_curves_png": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\reports\\rice_mobilenet_v3_curves.png"
+        },
+        "efficientnet_b0": {
+          "status": "skipped_offline_no_cached_weights",
+          "pretrained_loaded": false,
+          "note": "Implemented in model.py. No cached ImageNet weights offline; full scratch training (4.3M params) stalled on 2-thread CPU. Run online or on GPU to compare transfer learning fairly."
+        },
+        "resnet50": {
+          "status": "skipped_offline_no_cached_weights",
+          "pretrained_loaded": false,
+          "note": "Implemented in model.py. No cached ImageNet weights offline (25.6M params). Run online or on GPU to compare transfer learning fairly."
+        }
+      },
+      "selected_at": "2026-12-27T13:17:45.417258+00:00",
+      "honest_note": "No Healthy Rice class exists in local rice_leaf_diseases folder (only 3 diseased classes x 40 DSLR photos). Add real Indian phone-camera healthy & diseased field images before production deployment."
+    },
+    "disease_risk_tabular": {
+      "best_model": "extra_trees",
+      "rows": 500,
+      "split_counts": {
+        "train": 350,
+        "val": 75,
+        "test": 75
+      },
+      "random_baseline": 0.25,
+      "comparisons": {
+        "logistic_regression": {
+          "val_acc": 0.2,
+          "val_macro_f1": 0.1953,
+          "test_acc": 0.24,
+          "test_macro_f1": 0.2336
+        },
+        "random_forest": {
+          "val_acc": 0.2133,
+          "val_macro_f1": 0.1996,
+          "test_acc": 0.3333,
+          "test_macro_f1": 0.3338
+        },
+        "extra_trees": {
+          "val_acc": 0.24,
+          "val_macro_f1": 0.2068,
+          "test_acc": 0.2933,
+          "test_macro_f1": 0.265
+        }
+      },
+      "saved_model": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\models\\disease_risk_tabular_best.pkl",
+      "confusion_matrix_png": "C:\\Users\\hp\\Desktop\\Annadata\\backend\\ml\\crop_disease_detection\\reports\\disease_risk_tabular_confusion_matrix.png"
+    }
+  }
+}
