@@ -225,6 +225,13 @@ def health():
     }
 
 
+@app.get("/api/supabase/status")
+def supabase_status():
+    from backend.supabase_client import get_supabase_health
+
+    return get_supabase_health()
+
+
 class MandiPriceRequest(BaseModel):
     state: str = "Uttar Pradesh"
     district: str = "Agra"
