@@ -127,7 +127,7 @@ export const Footer: React.FC = () => {
               <li><a href="https://pmkisan.gov.in/" target="_blank" rel="noreferrer" className="hover:text-white inline-flex items-center gap-1"><Globe2 className="h-3 w-3" /> PM-KISAN Official</a></li>
               <li><a href="https://enam.gov.in/" target="_blank" rel="noreferrer" className="hover:text-white inline-flex items-center gap-1"><Globe2 className="h-3 w-3" /> e-NAM Mandi Portal</a></li>
               <li><a href="https://soilhealth.dac.gov.in/" target="_blank" rel="noreferrer" className="hover:text-white inline-flex items-center gap-1"><Globe2 className="h-3 w-3" /> Soil Health Card</a></li>
-              <li><Link to="/anumaan" className="hover:text-white transition-colors">Anumaan (Fruit &amp; Steps)</Link></li>
+              <li><Link to="/anumaan" className="hover:text-white transition-colors">Anumaan (4 AI &amp; Voice Tools)</Link></li>
               <li><Link to="/assistant" className="hover:text-white inline-flex items-center gap-1 text-[#FDE68A] font-semibold"><Mic className="h-3 w-3" /> AI Voice Assistant</Link></li>
             </ul>
           </div>

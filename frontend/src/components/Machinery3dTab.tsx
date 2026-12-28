@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CloudSun, Gauge, Pause, Play, RotateCcw, Store, Tractor, TrendingUp, Wrench } from 'lucide-react';
 import { useUserGps } from './UserGpsPicker';
 import { formatInr, SectionCard, StatCard, StatusBadge } from './ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 type MachineMode = 'combine' | 'tractor' | 'seed_drill' | 'sprayer';
 
@@ -425,7 +426,7 @@ export const Machinery3dTab: React.FC = () => {
 
   useEffect(() => {
     Object.entries(HARVEST_CROPS).forEach(([k, meta]) => {
-      fetch('http://localhost:8010/predict/mandi-price', {
+      fetch(`${API_BASE_URL}/predict/mandi-price`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state: stateName, district: 'Agra', market: 'Agra', commodity: meta.commodityKey, variety: 'Other' }),
@@ -454,7 +455,7 @@ export const Machinery3dTab: React.FC = () => {
       setWxHarvest(null);
       return;
     }
-    fetch(`http://localhost:8010/api/weather/intelligence?lat=${userGps.lat}&lng=${userGps.lng}&crop=${encodeURIComponent(cropKey)}&soilMoisture=38`)
+    fetch(`${API_BASE_URL}/api/weather/intelligence?lat=${userGps.lat}&lng=${userGps.lng}&crop=${encodeURIComponent(cropKey)}&soilMoisture=38`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d?.current) return;

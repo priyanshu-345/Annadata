@@ -16,6 +16,7 @@ import { optimizeMarketChannels } from '../engines/aiEngines';
 import { useApp } from '../context/AppContext';
 import { formatInr, PageHeader, SectionCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
+import { API_BASE_URL } from '../config/apiBase';
 
 const PRICE_FORECAST_SERIES = [
   { week: 'W-3', price: 2360, msp: 2425 },
@@ -57,7 +58,7 @@ export const MandiPage: React.FC = () => {
   const runLiveGoogleMandiSearch = async () => {
     setLiveSearchLoading(true);
     try {
-      const url = `http://localhost:8010/api/mandi/live-search?crop=${encodeURIComponent(liveQueryCrop)}&state=${encodeURIComponent(mlState)}&district=${encodeURIComponent(liveQueryDistrict)}`;
+      const url = `${API_BASE_URL}/api/mandi/live-search?crop=${encodeURIComponent(liveQueryCrop)}&state=${encodeURIComponent(mlState)}&district=${encodeURIComponent(liveQueryDistrict)}`;
       const res = await fetch(url);
       if (res.ok) setLiveSearchRes(await res.json());
     } finally {
@@ -66,13 +67,13 @@ export const MandiPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetch('http://localhost:8010/api/mandi/auctions')
+    fetch(`${API_BASE_URL}/api/mandi/auctions`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.auctions) setAuctions(d.auctions);
       })
       .catch(() => {});
-    fetch('http://localhost:8010/api/mandi/dataset-options')
+    fetch(`${API_BASE_URL}/api/mandi/dataset-options`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.states) setMandiOpts(d);
@@ -82,7 +83,7 @@ export const MandiPage: React.FC = () => {
 
   const runMandiPriceMl = async () => {
     try {
-      const res = await fetch('http://localhost:8010/predict/mandi-price', {
+      const res = await fetch(`${API_BASE_URL}/predict/mandi-price`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ state: mlState, district: mlMarket, market: mlMarket, commodity: mlCommodity, variety: 'Other' }),
@@ -94,7 +95,7 @@ export const MandiPage: React.FC = () => {
   const submitLiveBid = async (auctionId: string) => {
     setAuctionMsg(null);
     try {
-      const res = await fetch(`http://localhost:8010/api/mandi/auctions/${auctionId}/bid`, {
+      const res = await fetch(`${API_BASE_URL}/api/mandi/auctions/${auctionId}/bid`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ amountPerQ: myBid, bidderName: 'Verified Buyer (Live)' }),

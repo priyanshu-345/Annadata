@@ -31,6 +31,7 @@ import { apiRequest } from '../services/api';
 import { CameraUploadCapture } from '../components/CameraUploadCapture';
 import { AgroLensSoilPanel } from '../components/AgroLensSoilPanel';
 import { formatInr, PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface AnalysisResp {
   healthScore: number;
@@ -224,13 +225,13 @@ export const SoilIntelligencePage: React.FC = () => {
     try {
       const fd = new FormData();
       fd.append('file', p.blob, 'soil.jpg');
-      const res = await fetch('http://localhost:8010/predict/soil-photo', { method: 'POST', body: fd });
+      const res = await fetch(`${API_BASE_URL}/predict/soil-photo`, { method: 'POST', body: fd });
       if (res.ok) setPhotoRes(await res.json());
       const fd2 = new FormData();
       fd2.append('file', p.blob, 'soil.jpg');
       fd2.append('tempC', String(form.temperature || 26));
       fd2.append('humidityPct', String(form.humidity || 60));
-      const res2 = await fetch('http://localhost:8010/api/soil/photo-best-farming', { method: 'POST', body: fd2 });
+      const res2 = await fetch(`${API_BASE_URL}/api/soil/photo-best-farming`, { method: 'POST', body: fd2 });
       if (res2.ok) setBestFarmRes(await res2.json());
     } catch {
       setErr('OpenCV backend unreachable on port 8010.');

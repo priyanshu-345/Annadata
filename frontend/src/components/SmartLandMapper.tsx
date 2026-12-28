@@ -19,6 +19,7 @@ import {
 import { InteractiveSatelliteMap, LatLngPoint } from './InteractiveSatelliteMap';
 import { UserGpsPicker, useUserGps } from './UserGpsPicker';
 import { SectionCard, StatCard, StatusBadge } from './ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface SavedField {
   id: string;
@@ -40,7 +41,7 @@ interface SavedField {
 }
 
 const EARTH_RADIUS_M = 6378137.0;
-const API = 'http://localhost:8010/api/geopulse';
+const API = `${API_BASE_URL}/api/geopulse`;
 
 const BIGHA_STANDARDS: Record<string, { sqm: number; sub: string; per: number }> = {
   'UP Pucca Bigha': { sqm: 2529.285264, sub: 'Biswa', per: 20 },

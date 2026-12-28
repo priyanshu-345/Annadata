@@ -6,6 +6,7 @@ import { useApp } from '../context/AppContext';
 import { useUserGps } from '../components/UserGpsPicker';
 import { formatInr, PageHeader, SectionCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface SavedQrRow {
   batch_id: string;
@@ -71,7 +72,7 @@ export const ExportImportPage: React.FC = () => {
   const [verifyResult, setVerifyResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadSavedBatches = () => {
-    fetch('http://localhost:8010/api/harvest/batches')
+    fetch(`${API_BASE_URL}/api/harvest/batches`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (d?.batches) setSavedQrList(d.batches); })
       .catch(() => {});
@@ -149,7 +150,7 @@ export const ExportImportPage: React.FC = () => {
       status: 'Harvested',
     });
     try {
-      const res = await fetch('http://localhost:8010/api/harvest/batches', {
+      const res = await fetch(`${API_BASE_URL}/api/harvest/batches`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -211,7 +212,7 @@ export const ExportImportPage: React.FC = () => {
     const id = verifyBatchInput.trim();
     if (!id) return;
     try {
-      const res = await fetch(`http://localhost:8010/api/traceability/${encodeURIComponent(id)}`);
+      const res = await fetch(`${API_BASE_URL}/api/traceability/${encodeURIComponent(id)}`);
       const d = await res.json();
       if (!res.ok) {
         setVerifyResult({ ok: false, text: d.detail || 'Batch QR record not found in SQLite registry.' });

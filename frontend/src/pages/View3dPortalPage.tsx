@@ -27,6 +27,7 @@ import { FarmLayout3dTab } from '../components/FarmLayout3dTab';
 import { GrowthSoilMerged3dTab } from '../components/GrowthSoilMerged3dTab';
 import { Machinery3dTab } from '../components/Machinery3dTab';
 import { formatInr, PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface PolyPointM {
   x: number;
@@ -113,7 +114,7 @@ interface SimOne {
   waterEfficiencyPct: number;
 }
 
-const API = 'http://localhost:8010/api/view';
+const API = `${API_BASE_URL}/api/view`;
 
 const HEALTH_HEX = {
   green: 0x16a34a,
@@ -439,7 +440,7 @@ export const View3dPortalPage: React.FC = () => {
       fd.append('file', blob, 'leaf3d.jpg');
       fd.append('crop', activeFarm.currentCrop || 'Tomato');
       fd.append('saveReport', 'false');
-      const resp = await fetch('http://localhost:8010/api/module-f/analyze', { method: 'POST', body: fd });
+      const resp = await fetch(`${API_BASE_URL}/api/module-f/analyze`, { method: 'POST', body: fd });
       if (!resp.ok) throw new Error('api');
       const d = await resp.json();
       const aff = Number(d.affectedAreaPct || 0);

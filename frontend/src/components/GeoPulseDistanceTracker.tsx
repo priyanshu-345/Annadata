@@ -12,6 +12,7 @@ import {
 import { useUserGps } from './UserGpsPicker';
 import { convertAreaUnits } from '../utils/landUnits';
 import { SectionCard, StatCard, StatusBadge } from './ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface TrackPt {
   lat: number;
@@ -37,7 +38,7 @@ interface TimelineSummary {
   segments: GeoSegment[];
 }
 
-const API = 'http://localhost:8010/api/geopulse';
+const API = `${API_BASE_URL}/api/geopulse`;
 
 const BIGHA_STANDARDS: Record<string, { sqm: number; subName: string; subPerBigha: number }> = {
   'UP Pucca Bigha': { sqm: 2529.285264, subName: 'Biswa / Visha', subPerBigha: 20 },

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CheckCircle2, Droplets, FlaskConical, Home, Pencil, Save, Trash2, Wallet, Zap } from 'lucide-react';
 import { formatInr, SectionCard, StatCard, StatusBadge } from './ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface CropZone {
   name: string;
@@ -77,7 +78,7 @@ interface LayoutPayload {
   logs: LayoutLog[];
 }
 
-const API = 'http://localhost:8010/api/view';
+const API = `${API_BASE_URL}/api/view`;
 
 const CROP_COLORS: Record<string, { soil: number; leaf: number; top?: number; h: number }> = {
   Wheat: { soil: 0x3b4d2a, leaf: 0x16a34a, top: 0xeab308, h: 0.72 },
@@ -721,7 +722,7 @@ export const FarmLayout3dTab: React.FC = () => {
           className="lg:col-span-5"
         >
           <form onSubmit={submitLog} className="space-y-3 text-xs">
-            <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#ECF1EC] p-1 text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 rounded-xl bg-[#ECF1EC] p-1 text-[11px]">
               {[
                 { id: 'water', label: 'Water' },
                 { id: 'fertilizer', label: 'Khad' },

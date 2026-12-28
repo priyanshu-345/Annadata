@@ -17,6 +17,7 @@ import {
 import { CameraUploadCapture } from '../components/CameraUploadCapture';
 import { UserGpsPicker, useUserGps } from '../components/UserGpsPicker';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface HerbOption {
   name: string;
@@ -132,7 +133,7 @@ const BIGHA_FACTOR: Record<string, { sqm: number; per: number }> = {
   'West Bengal / Assam Bigha': { sqm: 1337.803776, per: 20 },
 };
 
-const API = 'http://localhost:8010/api/veridian';
+const API = `${API_BASE_URL}/api/veridian`;
 
 export const VeridianTracePortalPage: React.FC = () => {
   const { userGps, setUserGps } = useUserGps();

@@ -227,11 +227,22 @@ def health():
     }
 
 
+_supa_health_cache = {"ts": 0.0, "data": None}
+
+
 @app.get("/api/supabase/status")
 def supabase_status():
+    import time
+
+    now = time.monotonic()
+    if _supa_health_cache["data"] is not None and (now - _supa_health_cache["ts"]) < 30.0:
+        return _supa_health_cache["data"]
     from backend.supabase_client import get_supabase_health
 
-    return get_supabase_health()
+    res = get_supabase_health()
+    _supa_health_cache["ts"] = now
+    _supa_health_cache["data"] = res
+    return res
 
 
 class MandiPriceRequest(BaseModel):

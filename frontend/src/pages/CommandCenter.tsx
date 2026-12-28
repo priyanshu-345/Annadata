@@ -49,7 +49,8 @@ interface ToolCard {
 const ALL_TOOLS: ToolCard[] = [
   // Farm & GPS
   { path: '/view', title: '3D Khet & Satellite', titleHi: '3D खेत और सैटेलाइट', desc: 'Your GPS map, crop & sowing %', descHi: 'अपने GPS पर खेत, फसल और बुवाई %', keywords: '3d map satellite gps twin khet view sowing', category: 'farm', icon: Box, color: 'bg-[#0284C7]' },
-  { path: '/land-measurer', title: 'Measure Field (Bigha)', titleHi: 'खेत नापें (बीघा / मीटर)', desc: 'Walk or pin corners for exact area', descHi: 'मीटर, बीघा, एकड़ व मेड़ की दूरी', keywords: 'measure bigha acre meter distance land map gps khet naap', category: 'farm', icon: Ruler, color: 'bg-[#059669]' },
+  { path: '/land-measurer', title: 'Measure Field (Bigha)', titleHi: 'खेत नापें (बीघा / मीटर)', desc: 'Walk or pin corners for exact area', descHi: 'मीटर, बीघा, एकड़ व मेड़ की दूरी', keywords: 'measure bigha acre meter distance land map gps khet naap pucca kachha', category: 'farm', icon: Ruler, color: 'bg-[#059669]' },
+  { path: '/geopulse', title: 'GeoPulse Timeline', titleHi: 'जियोपल्स लोकेशन टाइमलाइन', desc: 'Terrain map, compass, pucca/kachha bigha', descHi: 'टेरेन मैप, दिशा व पक्का/कच्चा बीघा', keywords: 'geopulse timeline track gps walk compass terrain pucca kachha bigha', category: 'farm', icon: MapPin, color: 'bg-[#0F766E]' },
   { path: '/soil', title: 'Soil Health Check', titleHi: 'मिट्टी की जाँच', desc: 'NPK, pH, fertility & manure advice', descHi: 'NPK, pH और खाद की सही सलाह', keywords: 'soil mitti npk ph shc test fertility khad', category: 'farm', icon: FlaskConical, color: 'bg-[#14532D]' },
   { path: '/farm-profile', title: 'My Plots & History', titleHi: 'मेरे खेत और रिकॉर्ड', desc: 'Manage farms, lease & past seasons', descHi: 'कई खेत जोड़ें और पुराना रिकॉर्ड देखें', keywords: 'profile farm plot history login account', category: 'farm', icon: MapPin, color: 'bg-[#0A2F1F]' },
   // Grow & Care
@@ -63,7 +64,9 @@ const ALL_TOOLS: ToolCard[] = [
   { path: '/bori-counter', title: 'Live Bori Counter', titleHi: 'बोरी गिनती कैमरा', desc: 'Count sacks in boxes + grain value', descHi: 'कैमरा से बोरी गिनें व कीमत निकालें', keywords: 'bori sack bag count box camera wheat grain quality', category: 'sell', icon: Camera, color: 'bg-[#B45309]' },
   { path: '/mandi', title: 'Mandi Prices & Profit', titleHi: 'मंडी भाव व मुनाफ़ा', desc: 'Compare rates, MSP & transport cost', descHi: 'MSP, आज का भाव और शुद्ध कमाई', keywords: 'mandi price rate bhav msp sell profit buyer', category: 'sell', icon: Store, color: 'bg-[#0A2F1F]' },
   { path: '/export', title: 'Export & QR Code', titleHi: 'निर्यात व QR पहचान', desc: 'Produce QR & export checklist', descHi: 'माल का QR कार्ड और एक्सपोर्ट गाइड', keywords: 'export import qr code traceability apeda', category: 'sell', icon: Globe2, color: 'bg-[#0369A1]' },
+  { path: '/veridian-trace', title: 'Veridian Trace (QR)', titleHi: 'वेरिडियन ट्रेस (ब्लॉकचेन QR)', desc: 'Herbs batch ID, geo-tag & GS1 QR', descHi: '11 जड़ी-बूटियाँ, जियोटैग व QR पासपोर्ट', keywords: 'veridian trace qr blockchain herb ashwagandha tulsi giloy', category: 'sell', icon: ScanLine, color: 'bg-[#059669]' },
   // Shop & Help
+  { path: '/anumaan', title: 'Anumaan Portal (4 AI)', titleHi: 'अनुमान पोर्टल (4 टूल्स)', desc: 'Fruits, Steps, Krashak.AI & Voice', descHi: 'फल गिनती, स्टेप्स, कॉल सेंटर व वॉइस AI', keywords: 'anumaan fruit mango apple lemon steps call center krashak voice sih', category: 'help', icon: Box, color: 'bg-[#4338CA]' },
   { path: '/inputs', title: 'Online Agri Store', titleHi: 'खाद व बीज दुकान', desc: 'Order certified seeds & fertilizers', descHi: 'असली बीज, खाद और दवा घर मंगाएं', keywords: 'shop store buy khad seed online order cart', category: 'help', icon: ShoppingBag, color: 'bg-[#059669]' },
   { path: '/vendors', title: 'Verified Vendors', titleHi: 'नज़दीकी विक्रेता', desc: 'Direct phone & WhatsApp quotes', descHi: 'डीलर से सीधा कॉल व व्हाट्सएप संपर्क', keywords: 'vendor dealer shop call whatsapp quote', category: 'help', icon: Store, color: 'bg-[#14532D]' },
   { path: '/assistant', title: 'Ask AI (Voice)', titleHi: 'बोलकर पूछें (AI)', desc: 'Speak farming questions in Hindi', descHi: 'हिन्दी में बोलकर तुरंत सलाह पाएं', keywords: 'ai voice assistant hindi help chat bolkar', category: 'help', icon: Mic, color: 'bg-[#D97706]' },
@@ -224,7 +227,7 @@ export const CommandCenter: React.FC = () => {
           </p>
 
           {/* PRIMARY VISUAL ACTIONS (including new Anumaan Portal!) */}
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             <Link to="/anumaan" className="rounded-2xl bg-[#4F46E5] hover:bg-[#4338CA] px-3 py-2.5 sm:py-3 text-xs font-extrabold text-white shadow flex items-center gap-2">
               <Sprout className="h-4 w-4 shrink-0" />
               <span className="truncate">{t('Anumaan Hub', 'अनुमान पोर्टल')}</span>

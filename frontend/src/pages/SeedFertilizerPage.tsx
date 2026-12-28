@@ -19,6 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import { formatInr, PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface Portal {
   name: string;
@@ -206,7 +207,7 @@ export const SeedFertilizerPage: React.FC = () => {
 
   // Load verified online catalog on mount
   useEffect(() => {
-    fetch('http://localhost:8010/api/module-d/catalog')
+    fetch(`${API_BASE_URL}/api/module-d/catalog`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return;
@@ -238,7 +239,7 @@ export const SeedFertilizerPage: React.FC = () => {
   // Run seed recommendation when filters change
   const runSeedRecommend = async () => {
     try {
-      const res = await fetch('http://localhost:8010/api/module-d/seeds/recommend', {
+      const res = await fetch(`${API_BASE_URL}/api/module-d/seeds/recommend`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ crop: recCrop, season: recSeason, soilTexture: recSoil, waterLevel: recWater }),
@@ -257,7 +258,7 @@ export const SeedFertilizerPage: React.FC = () => {
   // Run IMSCS seed quality check
   const runQualityCheck = async () => {
     try {
-      const res = await fetch('http://localhost:8010/api/module-d/seeds/check-quality', {
+      const res = await fetch(`${API_BASE_URL}/api/module-d/seeds/check-quality`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ crop: qcCrop, germinationPct: qcGerm, purityPct: qcPurity, moisturePct: qcMoist }),
@@ -271,7 +272,7 @@ export const SeedFertilizerPage: React.FC = () => {
     e.preventDefault();
     setMlLoading(true);
     try {
-      const res = await fetch('http://localhost:8010/predict/fertilizer', {
+      const res = await fetch(`${API_BASE_URL}/predict/fertilizer`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -300,7 +301,7 @@ export const SeedFertilizerPage: React.FC = () => {
   // Run exact stoichiometric NPK dosage calculation
   const runDosageCalc = async () => {
     try {
-      const res = await fetch('http://localhost:8010/api/module-d/fertilizer/calculate', {
+      const res = await fetch(`${API_BASE_URL}/api/module-d/fertilizer/calculate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

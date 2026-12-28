@@ -18,6 +18,7 @@ import { useApp } from '../context/AppContext';
 import { useUserGps } from '../components/UserGpsPicker';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface DiseaseReport {
   reportId: string;
@@ -67,7 +68,7 @@ interface DiseaseReport {
   };
 }
 
-const API = 'http://localhost:8010';
+const API = `${API_BASE_URL}`;
 const CROP_OPTIONS = ['Rice (Paddy)', 'Tomato', 'Potato', 'Apple', 'Corn (Maize)', 'Grape', 'Peach', 'Orange', 'Bell pepper', 'Cherry', 'Soybean', 'Squash', 'Strawberry', 'Blueberry', 'Raspberry', 'Wheat'];
 
 export const CropDoctorPage: React.FC = () => {

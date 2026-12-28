@@ -37,6 +37,7 @@ import { UserGpsPicker, useUserGps } from '../components/UserGpsPicker';
 import { apiRequest } from '../services/api';
 import { fetchLiveWeatherIntel } from '../utils/liveWeather';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface WeatherIntel {
   source: string;
@@ -161,7 +162,7 @@ export const WeatherPage: React.FC = () => {
         setIntel(data as WeatherIntel);
         setLastUpdatedClock(new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       }
-      fetch(`http://localhost:8010/api/weather/ensemble?lat=${useLat}&lng=${useLng}&_t=${Date.now()}`, { cache: 'no-store' })
+      fetch(`${API_BASE_URL}/api/weather/ensemble?lat=${useLat}&lng=${useLng}&_t=${Date.now()}`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => { if (d) setEnsemble(d); })
         .catch(() => {});

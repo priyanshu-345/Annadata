@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Crosshair, Loader2, MapPin, Mic, MicOff, Search, X } from 'lucide-react';
+import { API_BASE_URL } from '../config/apiBase';
 
 export interface UserGpsLocation {
   lat: number;
@@ -82,7 +83,7 @@ interface UserGpsPickerProps {
   compact?: boolean;
 }
 
-const SEARCH_API = 'http://localhost:8010/api/weather/search';
+const SEARCH_API = `${API_BASE_URL}/api/weather/search`;
 
 export const UserGpsPicker: React.FC<UserGpsPickerProps> = ({
   value,

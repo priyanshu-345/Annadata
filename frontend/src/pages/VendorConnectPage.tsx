@@ -22,8 +22,9 @@ import { useAuth } from '../context/AuthContext';
 import { useUserGps } from '../components/UserGpsPicker';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
+import { API_BASE_URL } from '../config/apiBase';
 
-const API = 'http://localhost:8010/api/vendor-connect';
+const API = `${API_BASE_URL}/api/vendor-connect`;
 
 const CATEGORIES = [
   'Crop Buyer',

@@ -4,6 +4,7 @@ import { CameraUploadCapture } from '../components/CameraUploadCapture';
 import { useApp } from '../context/AppContext';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface PestItem {
   id: string;
@@ -40,7 +41,7 @@ interface ScanOut {
   disclaimer: string;
 }
 
-const API = 'http://localhost:8010';
+const API = `${API_BASE_URL}`;
 
 export const PestWeedPage: React.FC = () => {
   const { activeFarm } = useApp();

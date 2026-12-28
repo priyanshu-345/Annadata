@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Cpu, Satellite, Sparkles } from 'lucide-react';
 import { SectionCard, StatusBadge } from './ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface AgroLensStatus {
   repoPresent: boolean;
@@ -38,7 +39,7 @@ interface Props {
   };
 }
 
-const API = 'http://localhost:8010/api/agrolens';
+const API = `${API_BASE_URL}/api/agrolens`;
 
 export const AgroLensSoilPanel: React.FC<Props> = ({ soilInputs }) => {
   const [status, setStatus] = useState<AgroLensStatus | null>(null);
@@ -124,7 +125,7 @@ export const AgroLensSoilPanel: React.FC<Props> = ({ soilInputs }) => {
           subtitle="Uses your active Soil Lab pH, EC, OC, S, Zn, Fe, B sliders + Cu/Mn to cross-check N, P, K"
           className="lg:col-span-7"
         >
-          <div className="grid grid-cols-3 gap-3 text-xs items-end mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs items-end mb-4">
             <div>
               <label className="font-bold">Copper Cu (ppm)</label>
               <input type="number" step="0.1" value={cu} onChange={(e) => setCu(Number(e.target.value) || 1.1)} className="mt-1 w-full rounded-lg border border-[#DCE4DC] px-2.5 py-1.5 font-bold" />

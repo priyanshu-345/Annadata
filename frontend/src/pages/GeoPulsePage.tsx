@@ -4,6 +4,7 @@ import { Download, MapPin, Navigation, Share2, Trash2, Upload } from 'lucide-rea
 import { UserGpsPicker, useUserGps } from '../components/UserGpsPicker';
 import { SmartLandMapper } from '../components/SmartLandMapper';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface GeoPoint {
   id: string;
@@ -49,7 +50,7 @@ interface ShareRow {
   active: number;
 }
 
-const API = 'http://localhost:8010/api/geopulse';
+const API = `${API_BASE_URL}/api/geopulse`;
 
 export const GeoPulsePage: React.FC = () => {
   const { userGps, setUserGps } = useUserGps();

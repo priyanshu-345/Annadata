@@ -68,7 +68,7 @@ export const FARMER_NAV: NavGroup[] = [
       { path: '/seeds-fertilizer', label: 'Seeds & Fertilizer Calc', labelHi: 'बीज व खाद कैलकुलेटर', desc: 'Urea/DAP bags, MRP & spray dose', descHi: 'यूरिया/DAP बोरी व सही मात्रा', icon: Leaf, tone: 'bg-[#15803D]' },
       { path: '/weather', label: 'Live Weather & Alerts', labelHi: 'ताज़ा मौसम व अलर्ट', desc: '15-day rain, frost & spray timing', descHi: '15-दिन बारिश, पाला व छिड़काव समय', icon: CloudSun, tone: 'bg-[#0369A1]' },
       { path: '/crop-doctor', label: 'Disease Camera AI (+Rice)', labelHi: 'फसल रोग कैमरा (+धान AI)', desc: 'Rice 92.5% CV + PlantDoc 28 classes', descHi: 'धान व 28 फसलों के रोग पहचानें', icon: Bug, tone: 'bg-[#DC2626]' },
-      { path: '/anumaan', label: 'Anumaan Portal', labelHi: 'अनुमान पोर्टल (2 टूल्स)', desc: 'FruitNeRF counter & PeakFinder steps', descHi: 'फल गिनती व स्टेप्स/दूरी ट्रैकर', icon: Box, tone: 'bg-[#4338CA]' },
+      { path: '/anumaan', label: 'Anumaan Portal', labelHi: 'अनुमान पोर्टल (4 टूल्स)', desc: 'Fruits, Steps, Krashak.AI & SIH Voice', descHi: 'फल गिनती, स्टेप्स, कॉल सेंटर व वॉइस AI', icon: Box, tone: 'bg-[#4338CA]' },
       { path: '/pest-weed', label: 'Pest & Weed Guide', labelHi: 'कीट व खरपतवार', desc: 'Identify pests & organic/spray control', descHi: 'कीड़े पहचानें और उपाय पाएं', icon: ScanLine, tone: 'bg-[#D97706]' },
       { path: '/irrigation', label: 'Water & Irrigation', labelHi: 'सिंचाई सलाह', desc: 'Moisture schedule & drip tips', descHi: 'कब और कितना पानी दें', icon: Droplets, tone: 'bg-[#0284C7]' },
     ],
@@ -125,7 +125,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <div className="text-sm font-extrabold tracking-tight text-[#0A2F1F]">
                   ANNADATA <span className="text-[#059669]">AI</span>
                 </div>
-                <div className="text-[10px] font-semibold text-[#6B7E72]">
+                <div className="hidden sm:block text-[10px] font-semibold text-[#6B7E72]">
                   {t('Smart Kisan App', 'स्मार्ट किसान साथी')}
                 </div>
               </div>
@@ -236,11 +236,11 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               onClick={() => setOpenMenu(null)}
               className={({ isActive }) =>
                 cn(
-                  'inline-flex items-center gap-1 rounded-full px-2.5 sm:px-3 py-2 text-xs font-extrabold transition-colors shrink-0',
+                  'hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 sm:px-3 py-2 text-xs font-extrabold transition-colors shrink-0',
                   isActive ? 'bg-[#4338CA] text-white shadow-sm' : 'text-[#312E81] bg-[#EEF2FF] hover:bg-[#E0E7FF] border border-[#C7D2FE]'
                 )
               }
-              title="Anumaan Portal (FruitNeRF & OpenWorkoutTracker)"
+              title="Anumaan Portal (4 Integrated AI & Voice Modules)"
             >
               <Sprout className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden md:inline">Anumaan</span>
@@ -251,7 +251,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               onClick={() => setOpenMenu(null)}
               className={({ isActive }) =>
                 cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors shrink-0',
+                  'hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3.5 py-2 text-xs font-bold transition-colors shrink-0',
                   isActive ? 'bg-[#059669] text-white shadow-sm' : 'text-[#065F46] bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#A7F3D0]'
                 )
               }
@@ -294,6 +294,30 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-3 space-y-4">
+              {/* Quick Portal Shortcuts for Mobile */}
+              <div className="grid grid-cols-2 gap-2">
+                <NavLink
+                  to="/anumaan"
+                  onClick={() => setMobileDrawer(false)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] px-2.5 py-2.5 text-xs font-extrabold text-[#312E81]"
+                >
+                  <Sprout className="h-3.5 w-3.5" /> Anumaan
+                </NavLink>
+                <NavLink
+                  to="/veridian-trace"
+                  onClick={() => setMobileDrawer(false)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-2.5 text-xs font-extrabold text-[#065F46]"
+                >
+                  <ScanLine className="h-3.5 w-3.5" /> Veridian
+                </NavLink>
+                <NavLink
+                  to="/assistant"
+                  onClick={() => setMobileDrawer(false)}
+                  className="col-span-2 flex items-center justify-center gap-1.5 rounded-xl bg-[#D97706] px-2.5 py-2.5 text-xs font-extrabold text-white"
+                >
+                  <Mic className="h-3.5 w-3.5" /> {t('Ask AI Voice Assistant', 'बोलकर पूछें (AI सहायक)')}
+                </NavLink>
+              </div>
               {FARMER_NAV.map((grp) => (
                 <div key={grp.id}>
                   <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#059669] px-2 mb-1.5">
@@ -333,7 +357,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
       )}
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 max-w-[1380px] w-full mx-auto px-4 md:px-6 py-6 pb-8 lg:pb-6">
+      <main className="relative z-10 flex-1 max-w-[1380px] w-full mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 pb-8 lg:pb-6">
         {children}
       </main>
 

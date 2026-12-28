@@ -14,6 +14,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatInr, PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface BoriBox {
   id: number;
@@ -43,7 +44,7 @@ const CROP_PRESETS: Record<string, { bagKg: number; ratePerQ: number; hindi: str
   Chickpea: { bagKg: 50, ratePerQ: 5750, hindi: 'चना' },
 };
 
-const API_BASE = 'http://localhost:8010';
+const API_BASE = `${API_BASE_URL}`;
 
 export const BoriCounterPage: React.FC = () => {
   const { activeFarm, addBatch, addLedgerEntry, t } = useApp();

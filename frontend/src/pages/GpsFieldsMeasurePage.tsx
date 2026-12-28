@@ -21,6 +21,7 @@ import { InteractiveSatelliteMap, LatLngPoint } from '../components/InteractiveS
 import { FieldPolygon3dView } from '../components/FieldPolygon3dView';
 import { convertAreaUnits } from '../utils/landUnits';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
+import { API_BASE_URL } from '../config/apiBase';
 
 interface Coord extends LatLngPoint {}
 
@@ -195,7 +196,7 @@ export const GpsFieldsMeasurePage: React.FC = () => {
   const sendToGeoPulse = async () => {
     const target = lastAreaPos || pos1 || (userGps ? { lat: userGps.lat, lng: userGps.lng } : null);
     if (!target) return;
-    await fetch('http://localhost:8010/api/geopulse/points', {
+    await fetch(`${API_BASE_URL}/api/geopulse/points`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -213,7 +214,7 @@ export const GpsFieldsMeasurePage: React.FC = () => {
 
   const saveFieldArea = async () => {
     if (areaSqM <= 0 || areaPositions.length < 3) return;
-    await fetch('http://localhost:8010/api/land/measurements', {
+    await fetch(`${API_BASE_URL}/api/land/measurements`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -483,7 +484,7 @@ export const GpsFieldsMeasurePage: React.FC = () => {
               >
                 {locLoading ? 'Acquiring GPS…' : `GET POSITION ${areaPositions.length + 1}`}
               </button>
-              <div className="grid grid-cols-3 gap-3 text-center text-xs tabular-nums">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-center text-xs tabular-nums">
                 <div className="rounded-xl bg-white p-3 border border-[#DCE4DC]"><div className="text-[#5B6D62]">Positions</div><div className="text-xl font-extrabold text-[#059669]">{areaPositions.length}</div></div>
                 <div className="rounded-xl bg-white p-3 border border-[#DCE4DC]"><div className="text-[#5B6D62]">Latitude</div><div className="font-extrabold text-[#0A2F1F] truncate">{lastAreaPos ? lastAreaPos.lat : 'null'}</div></div>
                 <div className="rounded-xl bg-white p-3 border border-[#DCE4DC]"><div className="text-[#5B6D62]">Longitude</div><div className="font-extrabold text-[#0A2F1F] truncate">{lastAreaPos ? lastAreaPos.lng : 'null'}</div></div>
