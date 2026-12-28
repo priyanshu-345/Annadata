@@ -69,6 +69,9 @@ export const GoogleTranslateBridge: React.FC = () => {
   const prevLangRef = useRef<string>(lang);
 
   useEffect(() => {
+    // Performance: NEVER block initial page load fetching Google Translate SDK while on English!
+    if (lang === 'en') return;
+
     window.googleTranslateElementInit = () => {
       try {
         if (!window.google?.translate?.TranslateElement) return;
@@ -100,7 +103,7 @@ export const GoogleTranslateBridge: React.FC = () => {
       };
       document.body.appendChild(script);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     const wasNonEn = prevLangRef.current !== 'en';

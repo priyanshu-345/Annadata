@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Download,
   Globe2,
   Languages,
   Mail,
@@ -8,6 +9,7 @@ import {
   Mic,
   Phone,
   ShieldCheck,
+  Smartphone,
   Sprout,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -47,8 +49,23 @@ export const Footer: React.FC = () => {
                 <Languages className="h-3 w-3" /> 13 Languages ({activeLang?.native || 'English'})
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-[10px] font-bold text-[#6EE7B7]">
-                <ShieldCheck className="h-3 w-3" /> SQLite + Real ML Models
+                <ShieldCheck className="h-3 w-3" /> Supabase + Real ML Models
               </span>
+            </div>
+            {/* Official Mobile APK Download Button */}
+            <div className="pt-2">
+              <a
+                href="/annadata-ai.apk"
+                download="Annadata-AI.apk"
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#059669] to-[#10B981] hover:from-[#047857] hover:to-[#059669] px-4 py-2.5 text-xs font-extrabold text-white shadow-lg border border-emerald-400/30 transition-all"
+              >
+                <Smartphone className="h-4 w-4 shrink-0" />
+                <span>{t('Download Android App (APK)', 'एंड्रॉइड ऐप डाउनलोड करें (APK)')}</span>
+                <Download className="h-3.5 w-3.5 shrink-0" />
+              </a>
+              <p className="mt-1.5 text-[10px] text-[#8EC5A6]">
+                {t('Mobile-responsive app • Allow "Install unknown apps" once to install.', 'मोबाइल में इंस्टॉल करने के लिए "Unknown apps" की अनुमति एक बार दें।')}
+              </p>
             </div>
           </div>
 
@@ -77,7 +94,7 @@ export const Footer: React.FC = () => {
               <li><Link to="/seeds-fertilizer" className="hover:text-white transition-colors">Seeds &amp; Fertilizer Calc</Link></li>
               <li><Link to="/weather" className="hover:text-white transition-colors">Weather Intelligence</Link></li>
               <li><Link to="/crop-doctor" className="hover:text-white transition-colors">Leaf Disease Camera AI</Link></li>
-              <li><Link to="/anumaan" className="hover:text-white transition-colors font-semibold text-[#A5B4FC]">Anumaan Portal (4 Projects)</Link></li>
+              <li><Link to="/anumaan" className="hover:text-white transition-colors font-semibold text-[#A5B4FC]">Anumaan Portal</Link></li>
               <li><Link to="/pest-weed" className="hover:text-white transition-colors">Pest &amp; Weed Guide</Link></li>
             </ul>
           </div>

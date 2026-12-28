@@ -284,6 +284,8 @@ export async function fetchOpenMeteoDirect(
   };
 }
 
+import { API_BASE_URL } from '../config/apiBase';
+
 export async function fetchLiveWeatherIntel(
   lat: number,
   lng: number,
@@ -292,24 +294,28 @@ export async function fetchLiveWeatherIntel(
   frostC = 6,
   heatC = 38
 ) {
-  // Try FastAPI backend first with cache-busting & no-store
-  try {
-    const url =
-      `http://localhost:8010/api/weather/intelligence?lat=${lat}&lng=${lng}` +
-      `&crop=${encodeURIComponent(crop)}&soilMoisture=${soilMoisture}` +
-      `&frostC=${frostC}&heatC=${heatC}&_t=${Date.now()}`;
-    const res = await fetch(url, { cache: 'no-store' });
-    if (res.ok) {
-      const json = await res.json();
-      const src = String(json?.source || '');
-      if (json?.current && src.includes('live')) {
-        return { ...json, fetchedAt: json.fetchedAt || new Date().toISOString() };
+  // Try FastAPI backend first ONLY when configured on localhost or explicit remote API base
+  const isRemoteSite = typeof window !== 'undefined' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const usingDefaultLocal = API_BASE_URL.includes('localhost:8010') || API_BASE_URL.includes('127.0.0.1:8010');
+  if (!(isRemoteSite && usingDefaultLocal)) {
+    try {
+      const url =
+        `${API_BASE_URL}/api/weather/intelligence?lat=${lat}&lng=${lng}` +
+        `&crop=${encodeURIComponent(crop)}&soilMoisture=${soilMoisture}` +
+        `&frostC=${frostC}&heatC=${heatC}&_t=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        const src = String(json?.source || '');
+        if (json?.current && src.includes('live')) {
+          return { ...json, fetchedAt: json.fetchedAt || new Date().toISOString() };
+        }
       }
+    } catch {
+      // Fall through to direct Open-Meteo browser fetch
     }
-  } catch {
-    // Fall through to direct Open-Meteo browser fetch
   }
-  // Direct live browser call (never falls back to fake hardcoded temp!)
+  // Direct live browser call (works 100% live on Netlify HTTPS & Android APK!)
   return fetchOpenMeteoDirect(lat, lng, crop, soilMoisture, frostC, heatC);
 }
 

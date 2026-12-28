@@ -99,7 +99,7 @@ interface ProceduralPbrSet {
 }
 
 function buildProceduralPbrSet(): ProceduralPbrSet {
-  const size = 256;
+  const size = 128; // 4x faster baking on mobile & desktop, crisp behind UI cards
   const soilH = new Float32Array(size * size);
   const cAlbedo = document.createElement('canvas');
   const cRough = document.createElement('canvas');

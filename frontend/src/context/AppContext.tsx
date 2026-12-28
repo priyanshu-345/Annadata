@@ -101,9 +101,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const t = (en: string, hi: string) => translatePhrase(en, hi, lang);
 
-  // Apply safe WeakMap-backed whole-website translation pass (text nodes + placeholders/titles)
+  // Track previous lang so English initial load performs ZERO unnecessary DOM walks!
+  const prevLangRef = React.useRef<Language>(lang);
   useEffect(() => {
     document.documentElement.lang = lang;
+    const prevLang = prevLangRef.current;
+    prevLangRef.current = lang;
+    if (lang === 'en' && prevLang === 'en') {
+      return;
+    }
     const runPass = () => applyDomTranslation(document.getElementById('root'), lang);
     const id1 = window.setTimeout(runPass, 60);
     const id2 = window.setTimeout(runPass, 450);
@@ -111,7 +117,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const observer = new MutationObserver(() => {
       if (lang === 'en') return;
       if (debounceTimer) window.clearTimeout(debounceTimer);
-      debounceTimer = window.setTimeout(runPass, 220);
+      debounceTimer = window.setTimeout(runPass, 260);
     });
     const root = document.getElementById('root');
     if (root && lang !== 'en') {

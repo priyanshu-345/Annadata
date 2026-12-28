@@ -1,4 +1,6 @@
-const API_BASE = 'http://localhost:8010/api';
+import { API_BASE_URL } from '../config/apiBase';
+
+const API_BASE = `${API_BASE_URL}/api`;
 const TOKEN_KEY = 'annadata_bearer_token_v1';
 
 export function getAuthToken(): string | null {

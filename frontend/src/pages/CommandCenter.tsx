@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -26,10 +26,13 @@ import {
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { useApp } from '../context/AppContext';
 import { useUserGps } from '../components/UserGpsPicker';
-import { HomeAgri3dBg } from '../components/HomeAgri3dBg';
 import { fetchLiveWeatherIntel, LiveWeatherBrief, toBrief } from '../utils/liveWeather';
 import { analyzeSoil, optimizeMarketChannels } from '../engines/aiEngines';
 import { formatInr, SectionCard, StatCard, StatusBadge } from '../components/ui';
+
+const LazyHomeAgri3dBg = lazy(() =>
+  import('../components/HomeAgri3dBg').then((m) => ({ default: m.HomeAgri3dBg }))
+);
 
 interface ToolCard {
   path: string;
@@ -77,7 +80,20 @@ export const CommandCenter: React.FC = () => {
   const { activeFarm, ledger, t } = useApp();
   const { userGps, setUserGps } = useUserGps();
   const [search, setSearch] = useState('');
+  const [mount3dBg, setMount3dBg] = useState(false);
   const [liveWx, setLiveWx] = useState<LiveWeatherBrief | null>(null);
+
+  // Instant First Paint: defer WebGL 3D background until browser is idle after initial render
+  useEffect(() => {
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (ric) {
+      const id = ric(() => setMount3dBg(true), { timeout: 1200 });
+      return () => { if (cic) cic(id); };
+    }
+    const timer = window.setTimeout(() => setMount3dBg(true), 450);
+    return () => window.clearTimeout(timer);
+  }, []);
   const [wxLoading, setWxLoading] = useState(false);
   const [wxUpdatedClock, setWxUpdatedClock] = useState<string>('');
   const [gpsBusy, setGpsBusy] = useState(false);
@@ -174,8 +190,12 @@ export const CommandCenter: React.FC = () => {
 
   return (
     <div className="relative">
-      {/* Vertical PBR 3D agriculture background — responds live to real-time weather! */}
-      <HomeAgri3dBg weather={liveWx} />
+      {/* Lazy-loaded Vertical PBR 3D agriculture background — instant page load! */}
+      {mount3dBg && (
+        <Suspense fallback={null}>
+          <LazyHomeAgri3dBg weather={liveWx} />
+        </Suspense>
+      )}
       <div className="relative z-10 space-y-5 sm:space-y-6">
       {/* CLEAN FARMER HERO (Starts cleanly right from the top!) */}
       <section className="rounded-3xl bg-gradient-to-br from-[#0A2F1F]/88 via-[#134E34]/88 to-[#0D5F42]/90 backdrop-blur-md text-white shadow-xl border border-white/15 p-5 sm:p-6 md:p-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
