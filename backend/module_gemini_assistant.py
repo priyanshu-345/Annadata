@@ -66,12 +66,52 @@ class AssistantAskRequest(BaseModel):
 
 
 def _local_multilingual_reply(req: AssistantAskRequest) -> Dict[str, str]:
-    q = req.question.lower()
+    q = req.question.lower().strip()
     lang = req.language if req.language in LANG_NAMES else "en"
     crop = req.crop or "Wheat"
     soil = req.soil_texture or "Loamy"
     n_val = f"{req.nitrogen:.0f}" if req.nitrogen is not None else "—"
     m_val = f"{req.soil_moisture:.0f}%" if req.soil_moisture is not None else "—"
+
+    is_greet = q in {"hi", "hii", "hiii", "hello", "hey", "hlo", "namaste", "namaskar", "pranam", "ram ram", "good morning", "good evening", "नमस्ते", "नमस्कार", "प्रणाम", "हाय", "हेलो"} or any(
+        k in q for k in ["kaise ho", "kya haal", "how are you", "who are you", "tum kaun", "आप कौन", "कैसे हो"]
+    )
+    if is_greet:
+        if lang == "hi":
+            txt = f"नमस्ते किसान भाई! मैं ठीक हूँ और आपकी मदद के लिए तैयार हूँ। अभी आपकी फसल {crop} ({soil} मिट्टी, नमी {m_val}) जुड़ी है — रोग, खाद, मंडी भाव/MSP, मौसम, सिंचाई, बीघा माप या सरकारी योजना के बारे में कुछ भी पूछें!"
+        elif lang == "pa":
+            txt = f"ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਕਿਸਾਨ ਭਾਈ! ਮੈਂ ਤੁਹਾਡੀ ਮਦਦ ਲਈ ਤਿਆਰ ਹਾਂ ({crop})। ਰੋਗ, ਖਾਦ, ਮੰਡੀ ਭਾਅ, ਮੌਸਮ ਜਾਂ ਸਰਕਾਰੀ ਯੋਜਨਾ ਬਾਰੇ ਕੁਝ ਵੀ ਪੁੱਛੋ!"
+        elif lang == "mr":
+            txt = f"नमस्कार शेतकरी मित्रांनो! मी मदतीसाठी तयार आहे ({crop}). रोग, खते, बाजारभाव, हवामान किंवा योजनांबद्दल विचारा!"
+        elif lang == "bho":
+            txt = f"प्रणाम किसान भाई! हम ठीक बानी आ राउर मदद खातिर तैयार बानी ({crop})। रोग, खाद, मंडी भाव, मौसम भा योजना के बारे में कुछो पूछीं!"
+        else:
+            txt = f"Namaste! I am your Annadata AI Farm Assistant (connected to {crop}, {soil} soil, moisture {m_val}). Ask me anything about crop diseases, NPK/fertilizers, mandi prices/MSP, weather, irrigation, bigha conversion, or government schemes!"
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "Annadata Multilingual Engine"}
+
+    is_bigha = any(k in q for k in ["bigha", "biswa", "acre", "hectare", "बीघा", "बिस्वा", "एकड़", "हेक्टेयर", "पक्का", "कच्चा"])
+    if is_bigha:
+        if lang == "hi":
+            txt = "UP मानक भूमि माप: 1 पक्का बीघा = 2,529.29 वर्ग मीटर (20 बिस्वा), 1 कच्चा बीघा = 843.10 वर्ग मीटर (1/3 पक्का बीघा), 1 एकड़ = 4,046.86 वर्ग मीटर (~1.6 पक्का / ~4.8 कच्चा बीघा)। अपने खेत को लाइव नापने के लिए 'GPS Fields Measure' या 'GeoPulse' खोलें।"
+        else:
+            txt = "UP Standard: 1 Pucca Bigha = 2,529.29 sq m (20 biswa), 1 Kachha Bigha = 843.10 sq m (1/3 Pucca Bigha), 1 Acre = 4,046.86 sq m (~1.6 Pucca / ~4.8 Kachha Bigha). Open GPS Fields Measure or GeoPulse to measure live."
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "UP Land Unit Converter"}
+
+    is_weather = any(k in q for k in ["weather", "mausam", "rain", "barish", "temp", "frost", "wind", "मौसम", "बारिश", "तापमान", "पाला"])
+    if is_weather:
+        if lang == "hi":
+            txt = "ताज़ा GPS मौसम, बारिश संभावना, तापमान, हवा गति और छिड़काव का सही समय देखने के लिए 'Weather Intelligence' पेज खोलें। तेज़ हवा या बारिश में दवा न छिड़कें।"
+        else:
+            txt = "Open Weather Intelligence for live GPS weather, rainfall prediction, wind speed, and spraying window alerts. Avoid spraying during rain or strong wind."
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "Live Open-Meteo Weather Intelligence"}
+
+    is_pest = any(k in q for k in ["pest", "keeda", "keede", "insect", "weed", "aphid", "borer", "whitefly", "कीट", "कीड़ा", "खरपतवार"])
+    if is_pest:
+        if lang == "hi":
+            txt = "कीट व खरपतवार की सही पहचान के लिए 'Pest & Weed' पेज पर फोटो स्कैन करें। शुरुआती रोकथाम के लिए नीम तेल (जैविक) व फेरोमोन ट्रैप सुरक्षित हैं; किसी भी तेज़ दवा से पहले KVK विशेषज्ञ से पूछें।"
+        else:
+            txt = "Scan insects or weeds inside the Pest & Weed module first. Organic neem-based sprays and pheromone traps are safest for mild outbreaks; confirm chemical dosages with your local KVK."
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "IPM / KVK Safe Guidance"}
 
     is_disease = any(k in q for k in ["peele", "yellow", "disease", "rog", "blight", "rust", "patte", "spot", "रोग", "पत्ती", "पीले", "बीमारी"])
     is_mandi = any(k in q for k in ["mandi", "rate", "price", "bhav", "msp", "sell", "मंडी", "भाव", "दाम", "कीमत"])

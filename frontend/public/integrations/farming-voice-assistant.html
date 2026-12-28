@@ -18,62 +18,90 @@
     @keyframes pulse{0%{transform:scale(.9);opacity:.8}70%{transform:scale(1.25);opacity:0}100%{transform:scale(.9);opacity:0}}
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4">
-  <div class="w-full max-w-sm min-h-[640px] bg-white rounded-[1.5rem] border border-neutral-200 card relative overflow-hidden">
-    <header class="px-5 pt-5 pb-3 text-center border-b border-neutral-100">
+<body class="min-h-screen flex items-center justify-center p-3">
+  <div class="w-full max-w-sm h-[510px] bg-white rounded-[1.5rem] border border-neutral-200 card relative overflow-hidden flex flex-col">
+    <header class="px-5 pt-4 pb-2.5 text-center border-b border-neutral-100 shrink-0">
       <h1 class="text-base font-semibold text-neutral-900">Farm Assistant</h1>
+      <div id="modeBadge" class="text-[10px] font-medium text-emerald-700 mt-0.5">तैयार · Ready (Offline + AI)</div>
     </header>
 
-    <main class="px-5 pt-4 pb-36 flex flex-col gap-3">
-      <div class="bg-neutral-100 rounded-lg p-3">
-        <div class="text-[10px] font-semibold text-neutral-600">You</div>
-        <div id="userText" class="text-sm text-neutral-900 min-h-[1.2rem]"></div>
-      </div>
+    <main id="chatArea" class="flex-1 overflow-y-auto px-4 pt-3 pb-4 flex flex-col gap-2.5">
       <div class="bg-white rounded-lg p-3 border border-neutral-200">
-        <div class="text-[10px] font-semibold text-neutral-600">Assistant</div>
-        <div id="botReply" class="text-sm text-neutral-900 min-h-[1.2rem]"></div>
+        <div class="text-[10px] font-semibold text-emerald-700">Assistant</div>
+        <div id="botReply" class="text-sm text-neutral-900 leading-relaxed">नमस्ते किसान भाई! मैं आपका अन्नदाता AI फ़ार्म असिस्टेंट हूँ। बोलकर या लिखकर फसल, रोग, खाद, मंडी भाव, मौसम, बीघा माप या सरकारी योजना के बारे में कुछ भी पूछें।</div>
       </div>
-      <div id="status" class="text-[11px] text-neutral-600" role="status" aria-live="polite"></div>
+      <div id="history" class="flex flex-col gap-2"></div>
+      <div id="status" class="text-[11px] text-neutral-500 px-1" role="status" aria-live="polite"></div>
     </main>
 
-    <div class="absolute left-0 right-0 bottom-24 px-4">
-      <div class="flex items-center gap-2 bg-white border border-neutral-200 rounded-full px-3 py-2">
+    <div class="px-4 pt-2 pb-20 border-t border-neutral-100 bg-white shrink-0">
+      <div class="flex items-center gap-2 bg-white border border-neutral-200 rounded-full px-3 py-1.5">
         <label for="textInput" class="sr-only">Type</label>
-        <input id="textInput" type="text" placeholder="अपना प्रश्न लिखें…" class="flex-1 bg-transparent focus:outline-none text-sm text-neutral-900 placeholder:text-neutral-500" />
-        <button id="sendBtn" class="px-3 py-2 rounded-full bg-neutral-900 text-white text-sm hover:opacity-90 active:scale-95">Send</button>
+        <input id="textInput" type="text" placeholder="अपना प्रश्न लिखें…" class="flex-1 min-w-0 bg-transparent focus:outline-none text-sm text-neutral-900 placeholder:text-neutral-500" />
+        <button id="sendBtn" class="px-3.5 py-1.5 rounded-full bg-neutral-900 text-white text-xs font-semibold hover:opacity-90 active:scale-95">Send</button>
       </div>
-      <div class="flex items-center justify-between mt-2 px-1">
+      <div class="flex items-center justify-between mt-1.5 px-1">
         <div class="text-[11px] text-neutral-500">भाषा: <span id="langBadge">हिंदी</span></div>
-        <button id="toggleLang" class="text-[11px] text-neutral-600 underline">English/Hindi</button>
+        <button id="toggleLang" class="text-[11px] text-emerald-700 font-semibold underline">English/Hindi</button>
       </div>
     </div>
 
     <!-- Mic centered at bottom -->
-    <div class="fixed inset-x-0 bottom-6 flex justify-center">
-      <div id="micWrap" class="mic-wrap">
+    <div class="absolute inset-x-0 bottom-3 flex justify-center pointer-events-none">
+      <div id="micWrap" class="mic-wrap pointer-events-auto">
         <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
-        <button id="micBtn" class="relative w-16 h-16 rounded-full bg-neutral-900 text-white grid place-items-center text-2xl shadow-lg hover:opacity-90 active:scale-95" title="Tap to speak">🎤</button>
+        <button id="micBtn" class="relative w-14 h-14 rounded-full bg-neutral-900 text-white grid place-items-center text-xl shadow-lg hover:opacity-90 active:scale-95" title="Tap to speak">🎤</button>
       </div>
     </div>
   </div>
 
   <script type="module">
-    // ====== CONFIG ======
-    const API_BASE = 'http://localhost:8787'; // set to your server origin
-    const SYSTEM_SHORT_HINT_HI = 'उत्तर 1–3 वाक्यों में, 40 शब्दों से कम रखें।';
-    const SYSTEM_SHORT_HINT_EN = 'Answer in 1–3 sentences under 40 words.';
+    // ====== CONFIG (Auto-wires to Annadata FastAPI backend when available, with full offline fallback) ======
+    const params = new URLSearchParams(window.location.search);
+    const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    const paramApi = (params.get('api') || '').trim().replace(/\/+$/, '');
+    const savedApi = (() => {
+      try { return (localStorage.getItem('annadata_api_base') || '').trim().replace(/\/+$/, ''); } catch { return ''; }
+    })();
+    const API_BASE = paramApi || savedApi || (isLocalHost ? 'http://localhost:8010' : '');
+    const shouldTryBackend = Boolean(API_BASE) && (
+      isLocalHost || !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(API_BASE)
+    );
 
     // ====== State & elements ======
-    let currentLang = 'hi-IN';
+    let currentLang = params.get('lang')?.startsWith('en') ? 'en-IN' : 'hi-IN';
     const micWrap = document.getElementById('micWrap');
     const micBtn = document.getElementById('micBtn');
     const sendBtn = document.getElementById('sendBtn');
     const textInput = document.getElementById('textInput');
-    const userText = document.getElementById('userText');
-    const botReply = document.getElementById('botReply');
+    const historyEl = document.getElementById('history');
+    const chatArea = document.getElementById('chatArea');
     const statusEl = document.getElementById('status');
+    const modeBadge = document.getElementById('modeBadge');
     const toggleLangBtn = document.getElementById('toggleLang');
     const langBadge = document.getElementById('langBadge');
+
+    const isHi = () => currentLang.startsWith('hi');
+    langBadge.textContent = isHi() ? 'हिंदी' : 'English';
+    textInput.placeholder = isHi() ? 'अपना प्रश्न लिखें…' : 'Type your farming question…';
+
+    // Check if live backend (Gemini / FastAPI) is reachable
+    if (shouldTryBackend) {
+      fetch(`${API_BASE}/api/assistant/status`, { signal: AbortSignal.timeout(2500) })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d?.geminiConfigured) {
+            modeBadge.textContent = 'Live Gemini AI Connected';
+          } else if (d) {
+            modeBadge.textContent = 'Annadata Backend Connected';
+          }
+        })
+        .catch(() => {
+          modeBadge.textContent = 'Smart Offline AI Ready';
+        });
+    } else {
+      modeBadge.textContent = 'Smart Offline AI Ready';
+    }
 
     // ====== TTS ======
     function getVoiceForLang(langCode){
@@ -83,17 +111,21 @@
              voices[0] || null;
     }
     function speak(text){
-      if (!('speechSynthesis' in window)) return;
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = currentLang;
-      const v = getVoiceForLang(currentLang);
-      if (v) utter.voice = v;
-      speechSynthesis.cancel();
-      if (speechSynthesis.getVoices().length === 0) {
-        speechSynthesis.onvoiceschanged = () => speechSynthesis.speak(utter);
-      } else {
-        speechSynthesis.speak(utter);
-      }
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        const clean = text.replace(/[*#_`]/g, '').slice(0, 400);
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = currentLang;
+        utter.rate = 0.96;
+        const v = getVoiceForLang(currentLang);
+        if (v) utter.voice = v;
+        speechSynthesis.cancel();
+        if (speechSynthesis.getVoices().length === 0) {
+          speechSynthesis.onvoiceschanged = () => speechSynthesis.speak(utter);
+        } else {
+          speechSynthesis.speak(utter);
+        }
+      } catch {}
     }
 
     // ====== ASR ======
@@ -104,102 +136,216 @@
       recognition.continuous = false;
       recognition.interimResults = false;
       recognition.lang = currentLang;
-    } else {
-      statusEl.textContent = 'SpeechRecognition not supported. Use Chrome/Edge.';
-      micBtn.disabled = true;
     }
     function setListening(on){
       listening = on;
       micWrap.classList.toggle('listening', on);
-      micBtn.textContent = on ? '⏺️' : '🎤';
+      micBtn.textContent = on ? '⏹️' : '🎤';
     }
 
-    // ====== Backend calls ======
+    // ====== Local Smart Multilingual Farming Responder (guarantees EVERY question gets a reply!) ======
+    function detectUserIsHindi(text) {
+      if (/[\u0900-\u097F]/.test(text)) return true;
+      return isHi();
+    }
+
+    function localSmartReply(prompt) {
+      const q = prompt.toLowerCase().trim();
+      const hi = detectUserIsHindi(prompt);
+
+      const has = (words) => words.some(w => q.includes(w));
+      const isGreetingExact = /^(hi+|hello+|hey+|hlo|namaste|namaskar|pranam|ram ram|radhe radhe|jai jawan|good\s*(morning|afternoon|evening|night)|नमस्ते|नमस्कार|प्रणाम|राम राम|हाय|हेलो|हलो)[!.,?\s]*$/i.test(q);
+
+      if (isGreetingExact || has(['kaise ho', 'kya haal', 'how are you', 'who are you', 'tum kaun', 'kaun ho', 'आप कौन', 'कैसे हो'])) {
+        return hi
+          ? 'नमस्ते किसान भाई! मैं ठीक हूँ और आपकी मदद के लिए तैयार हूँ। आप मुझसे फसल रोग, खाद/NPK, मिट्टी जाँच, मंडी भाव/MSP, मौसम, सिंचाई, बीघा माप या PM-KISAN / KCC योजनाओं के बारे में कुछ भी पूछ सकते हैं!'
+          : 'Namaste! I am your Annadata AI Farm Assistant. Ask me anything about crop diseases, fertilizers/NPK, soil testing, mandi prices/MSP, weather, irrigation, bigha land conversion, or PM-KISAN / KCC schemes!';
+      }
+
+      if (has(['thank', 'shukriya', 'dhanyawad', 'dhanyavad', 'धन्यवाद', 'शुक्रिया', 'bye', 'alvida'])) {
+        return hi
+          ? 'धन्यवाद किसान भाई! अच्छी पैदावार की शुभकामनाएँ। जब भी ज़रूरत हो, फिर से बोलकर या लिखकर पूछें।'
+          : 'You are welcome! Wishing you a great harvest. Come back anytime to ask by voice or text.';
+      }
+
+      if (has(['help', 'madad', 'kya kar sakte', 'features', 'मदद', 'सहायता'])) {
+        return hi
+          ? 'मैं मदद कर सकता हूँ: (1) रोग व कीट पहचान (2) मिट्टी और खाद मात्रा (3) मंडी भाव व MSP (4) सिंचाई व मौसम सलाह (5) पक्का/कच्चा बीघा गणना (6) PM-KISAN, KCC, PMFBY योजनाएँ।'
+          : 'I can help with: (1) Crop disease & pest tips (2) Soil NPK & fertilizer guidance (3) Mandi prices & MSP (4) Weather & irrigation timing (5) Pucca/Kachha bigha conversion (6) PM-KISAN, KCC & PMFBY schemes.';
+      }
+
+      if (has(['disease', 'rog', 'blight', 'rust', 'spot', 'yellow', 'peele', 'patte', 'patti', 'bimari', 'fungus', 'wilt', 'curl', 'blast', 'रोग', 'पीले', 'पत्ती', 'धब्बे', 'बीमारी', 'फफूंद', 'रतुआ'])) {
+        return hi
+          ? 'पत्तियों पर पीलापन या धब्बे नाइट्रोजन कमी, अधिक नमी या फफूँद/रतुआ रोग से हो सकते हैं। दिन की रोशनी में Crop Doctor AI में पत्ती की साफ फोटो स्कैन करें। कोई भी रासायनिक दवा डालने से पहले नज़दीकी KVK या कृषि अधिकारी से सलाह ज़रूर लें।'
+          : 'Yellowing or spots on leaves can be caused by Nitrogen deficiency, excess moisture, or fungal/bacterial blight. Scan a clear daylight leaf photo in Crop Doctor AI and verify with your local KVK expert before spraying any chemical.';
+      }
+
+      if (has(['pest', 'keeda', 'keede', 'insect', 'aphid', 'borer', 'worm', 'whitefly', 'termite', 'weed', 'kharpatwar', 'कीट', 'कीड़ा', 'कीड़े', 'इल्ली', 'खरपतवार'])) {
+        return hi
+          ? 'कीट व खरपतवार नियंत्रण के लिए पहले Pest & Weed पेज पर फोटो स्कैन करें। शुरुआती अवस्था में नीम तेल (जैविक उपाय) व फेरोमोन ट्रैप सुरक्षित रहते हैं। तेज़ कीटनाशक की मात्रा के लिए हमेशा स्थानीय KVK से पुष्टि करें।'
+          : 'Scan pests or weeds in the Pest & Weed module first. For mild infestations, organic neem-based sprays and pheromone traps are safer. Always confirm chemical dosages with your local KVK before spraying.';
+      }
+
+      if (has(['soil', 'mitti', 'npk', 'urea', 'dap', 'mop', 'potash', 'nitrogen', 'phosphorus', 'ph', 'khad', 'fertilizer', 'compost', 'organic', 'vermi', 'मिट्टी', 'खाद', 'यूरिया', 'डीएमपी', 'डी.ए.पी', 'पोटाश', 'जैविक'])) {
+        return hi
+          ? 'सही खाद मात्रा के लिए पहले Soil Intelligence में मिट्टी की फोटो या NPK/pH रिपोर्ट जाँचें। गोबर की सड़ी खाद या वर्मीकम्पोस्ट से मिट्टी की उपजाऊ शक्ति बढ़ती है। अधिक यूरिया से फसल गिर सकती है व रोग बढ़ते हैं।'
+          : 'Check your soil photo or NPK/pH report in Soil Intelligence before applying fertilizer. Well-decomposed compost or vermicompost improves soil health; avoid excess Urea as it increases lodging and disease risk.';
+      }
+
+      if (has(['water', 'paani', 'pani', 'sinchai', 'irrigation', 'drip', 'sprinkler', 'moisture', 'nami', 'पानी', 'सिंचाई', 'ड्रिप', 'नमी'])) {
+        return hi
+          ? 'सिंचाई से पहले Weather Intelligence में अगले 3 दिन का बारिश पूर्वानुमान देखें। सुबह 6–9 बजे या शाम को सिंचाई करने से वाष्पीकरण कम होता है। ड्रिप सिंचाई से 40% तक पानी की बचत होती है।'
+          : 'Check the 3-day rain forecast in Weather Intelligence before irrigating. Watering between 6–9 AM reduces evaporation loss, and drip irrigation can save up to 40% water.';
+      }
+
+      if (has(['weather', 'mausam', 'rain', 'barish', 'temp', 'garmi', 'thand', 'frost', 'storm', 'wind', 'hawa', 'मौसम', 'बारिश', 'तापमान', 'ठंड', 'पाला', 'आँधी', 'हवा'])) {
+        return hi
+          ? 'ताज़ा GPS मौसम, बारिश की संभावना, तापमान, हवा की गति और छिड़काव का सही समय जानने के लिए Weather Intelligence पेज खोलें। तेज़ हवा या बारिश के समय स्प्रे न करें।'
+          : 'Open Weather Intelligence for live GPS weather, rainfall probability, temperature, wind speed, and spraying window alerts. Avoid spraying during high wind or rain.';
+      }
+
+      if (has(['mandi', 'rate', 'price', 'bhav', 'msp', 'sell', 'bech', 'profit', 'munafa', 'enam', 'e-nam', 'मंडी', 'भाव', 'दाम', 'कीमत', 'बेचना', 'मुनाफा'])) {
+        return hi
+          ? 'संदर्भ GoI MSP (₹/क्विंटल): गेहूँ ₹2,425 | धान ₹2,300 | सरसों ₹5,950 | मक्का ₹2,225 | सोयाबीन ₹4,892। बेचने से पहले Mandi Prices पेज पर भाड़ा घटाकर शुद्ध मुनाफ़ा तुलना करें।'
+          : 'Reference GoI MSP (₹/quintal): Wheat ₹2,425 | Paddy ₹2,300 | Mustard ₹5,950 | Maize ₹2,225 | Soybean ₹4,892. Compare net profit after transport inside Mandi Prices before selling.';
+      }
+
+      if (has(['pm-kisan', 'pmkisan', 'kcc', 'loan', 'bima', 'pmfby', 'insurance', 'scheme', 'yojana', 'subsidy', 'pmksy', 'smam', 'योजना', 'लोन', 'बीमा', 'सब्सिडी', 'किसान सम्मान'])) {
+        return hi
+          ? 'मुख्य योजनाएँ: PM-KISAN (₹6,000/वर्ष DBT), KCC लोन (4–7% ब्याज), PMFBY फसल बीमा (खरीफ 2%, रबी 1.5%), PMKSY ड्रिप सब्सिडी (45–55%), व Soil Health Card। मुफ्त मदद: 1800-180-1551।'
+          : 'Key schemes: PM-KISAN (₹6,000/yr DBT), KCC loan (4–7% interest), PMFBY insurance (Kharif 2%, Rabi 1.5%), PMKSY drip subsidy (45–55%), and Soil Health Card. Toll-free Kisan Call Centre: 1800-180-1551.';
+      }
+
+      if (has(['bigha', 'biswa', 'acre', 'hectare', 'area', 'map', 'distance', 'measure', 'gps', 'बीघा', 'बिस्वा', 'एकड़', 'हेक्टेयर', 'नाप', 'माप', 'दूरी', 'पक्का', 'कच्चा'])) {
+        return hi
+          ? 'UP मानक: 1 पक्का बीघा = 2,529.29 वर्ग मीटर (20 बिस्वा), 1 कच्चा बीघा = 843.10 वर्ग मीटर (1/3 पक्का बीघा), 1 एकड़ = 4,046.86 वर्ग मीटर (1.6 पक्का बीघा / 4.8 कच्चा बीघा)। अपने खेत को नापने के लिए GPS Fields Measure या GeoPulse खोलें।'
+          : 'UP standard: 1 Pucca Bigha = 2,529.29 sq m (20 biswa), 1 Kachha Bigha = 843.10 sq m (1/3 Pucca Bigha), 1 Acre = 4,046.86 sq m (~1.6 Pucca / ~4.8 Kachha Bigha). Open GPS Fields Measure or GeoPulse to measure your plot live.';
+      }
+
+      if (has(['wheat', 'gehu', 'gehun', 'गेहूं', 'गेहूँ'])) {
+        return hi
+          ? 'गेहूँ (रबी फसल) के लिए दोमट मिट्टी, बुवाई का समय नवंबर, और मुख्य सिंचाई CRI अवस्था (21 दिन बाद) सबसे ज़रूरी है। संदर्भ MSP ₹2,425/क्विंटल है।'
+          : 'Wheat (Rabi) grows best in loamy soil sown in November. The crown root initiation (CRI) irrigation at 21 days is critical. Reference MSP is ₹2,425/quintal.';
+      }
+
+      if (has(['rice', 'paddy', 'dhan', 'धान', 'चावल'])) {
+        return hi
+          ? 'धान (खरीफ) को चिकनी/दोमट मिट्टी व अच्छी नमी चाहिए। पत्ती रोग की जाँच के लिए Crop Doctor AI (Rice MobileNetV3 मॉडल) उपयोग करें। संदर्भ MSP ₹2,300/क्विंटल है।'
+          : 'Paddy (Kharif) prefers clayey-loam soil and good water retention. Use Crop Doctor AI (trained Rice MobileNetV3 model) to scan leaf diseases. Reference MSP is ₹2,300/quintal.';
+      }
+
+      if (has(['seed', 'beej', 'variety', 'sow', 'buwai', 'crop', 'fasal', 'बीज', 'किस्म', 'बुवाई', 'फसल'])) {
+        return hi
+          ? 'प्रमाणित बीज (Certified Seeds) व मिट्टी अनुसार सही फसल चुनने के लिए AI Crop Planner और Seeds & Fertilizer पेज देखें। फसल चक्र (Crop Rotation) अपनाने से उपज बढ़ती है।'
+          : 'Use certified seeds and open AI Crop Planner plus Seeds & Fertilizer to match varieties to your soil and season. Crop rotation helps boost yield and cut pests.';
+      }
+
+      if (has(['fruit', 'mango', 'apple', 'lemon', 'aam', 'seb', 'nimbu', 'bori', 'count', 'गिन', 'फल', 'आम', 'सेब', 'नींबू', 'बोरी'])) {
+        return hi
+          ? 'आम, सेब, नींबू आदि फल गिनने के लिए इसी Anumaan पोर्टल का Tab 1 (Orchard AI Fruit Counter) खोलें — फोटो अपलोड या लाइव कैमरा से गिनती हो जाएगी!'
+          : 'To count apples, mangoes, lemons, and other fruits automatically, open Tab 1 (Orchard AI Fruit Counter) right inside this Anumaan portal!';
+      }
+
+      if (has(['tractor', 'harvester', 'combine', 'machine', 'drone', 'pump', 'ट्रैक्टर', 'कंबाइन', 'मशीन'])) {
+        return hi
+          ? 'खेत में कंबाइन, ट्रैक्टर, सीड ड्रिल और सिंचाई पाइपलाइन का 3D सिमुलेशन देखने के लिए 3D Farm View पोर्टल खोलें। मशीन सब्सिडी के लिए SMAM योजना (40–50%) उपलब्ध है।'
+          : 'Open the 3D Farm View portal for interactive combine, tractor, seed drill, and pipeline simulations. Check SMAM for 40–50% farm machinery subsidies.';
+      }
+
+      // Friendly intelligent catch-all — NEVER returns an error!
+      return hi
+        ? `आपका सवाल मिला: "${prompt}"। इस विषय पर बेहतर सटीक सलाह के लिए आप रोग स्कैन (Crop Doctor AI), मिट्टी व खाद (Soil Intelligence), भाव (Mandi Prices), मौसम (Weather), या मुफ्त किसान कॉल सेंटर 1800-180-1551 का उपयोग कर सकते हैं। अपना सवाल थोड़ा और स्पष्ट करके भी पूछें!`
+        : `I heard your question: "${prompt}". For detailed guidance, explore Crop Doctor AI (leaf scan), Soil Intelligence (NPK/fertilizer), Mandi Prices (MSP/rates), Weather, or call Kisan Call Centre 1800-180-1551 (toll-free). Feel free to ask more specifically!`;
+    }
+
+    // ====== Backend call (only if reachable, with strict timeout) ======
     async function askBackend(prompt){
-      const resp = await fetch(`${API_BASE}/ask`, {
+      if (!shouldTryBackend) throw new Error('offline-mode');
+      const resp = await fetch(`${API_BASE}/api/assistant/ask`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // Add a short-answer hint in the user prompt to reinforce brevity + Hindi
-        body: JSON.stringify({ prompt: getPromptWithLangHint(prompt) })
+        body: JSON.stringify({
+          question: prompt,
+          language: isHi() ? 'hi' : 'en',
+        }),
+        signal: AbortSignal.timeout(8000),
       });
-      if (!resp.ok) {
-        const body = await resp.text();
-        throw new Error(`Backend ${resp.status}: ${body}`);
-      }
+      if (!resp.ok) throw new Error(`Backend ${resp.status}`);
       const data = await resp.json();
-      return data.text;
+      if (!data?.answer) throw new Error('Empty reply');
+      return { text: data.answer, engine: data.engine || 'backend' };
     }
 
-    async function askBackendStream(prompt, onChunk){
-      const resp = await fetch(`${API_BASE}/ask-stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: getPromptWithLangHint(prompt) })
-      });
-      if (!resp.ok || !resp.body) throw new Error('Streaming not available');
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      while (true){
-        const { done, value } = await reader.read();
-        if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        onChunk?.(chunk);
-      }
-    }
-
-    function getPromptWithLangHint(p){
-      // Push the model to answer in the selected language and briefly
-      const hint = currentLang.startsWith('hi') ? `(उत्तर हिंदी में दें) ${SYSTEM_SHORT_HINT_HI}` : `(Answer in English) ${SYSTEM_SHORT_HINT_EN}`;
-      return `${hint}\n\n${p}`;
+    function addBubble(sender, text, badge) {
+      const wrap = document.createElement('div');
+      wrap.className = sender === 'user'
+        ? 'bg-neutral-100 rounded-lg p-2.5 ml-6'
+        : 'bg-emerald-50/70 rounded-lg p-2.5 mr-4 border border-emerald-200';
+      const label = document.createElement('div');
+      label.className = sender === 'user'
+        ? 'text-[10px] font-semibold text-neutral-600'
+        : 'text-[10px] font-semibold text-emerald-700';
+      label.textContent = sender === 'user' ? 'You' : `Assistant${badge ? ` · ${badge}` : ''}`;
+      const body = document.createElement('div');
+      body.className = 'text-sm text-neutral-900 leading-relaxed whitespace-pre-line';
+      body.textContent = text;
+      wrap.appendChild(label);
+      wrap.appendChild(body);
+      historyEl.appendChild(wrap);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return body;
     }
 
     async function handlePrompt(prompt){
       if (!prompt) return;
-      userText.textContent = prompt;
-      botReply.textContent = '';
-      statusEl.textContent = currentLang.startsWith('hi') ? 'सोच रहा हूँ…' : 'Thinking…';
+      addBubble('user', prompt);
+      textInput.value = '';
+      statusEl.textContent = isHi() ? 'सोच रहा हूँ…' : 'Thinking…';
+      let reply = '';
+      let badge = '';
       try {
-        let full = '';
-        try {
-          await askBackendStream(prompt, c => { botReply.textContent += c; });
-          full = botReply.textContent;
-        } catch {
-          const reply = await askBackend(prompt);
-          botReply.textContent = reply; full = reply;
-        }
-        statusEl.textContent = currentLang.startsWith('hi') ? 'बोल रहा हूँ…' : 'Speaking…';
-        speak(full);
-        statusEl.textContent = currentLang.startsWith('hi') ? 'तैयार' : 'Ready';
-      } catch (e) {
-        console.error(e);
-        statusEl.textContent = currentLang.startsWith('hi') ? 'सर्वर से संपर्क में त्रुटि।' : 'Error contacting server.';
-        botReply.textContent = e.message || 'Client error';
+        const res = await askBackend(prompt);
+        reply = res.text;
+        badge = res.engine === 'gemini-2.0-flash' ? 'Gemini AI' : 'Annadata AI';
+      } catch {
+        reply = localSmartReply(prompt);
+        badge = 'Smart AI';
       }
+      addBubble('ai', reply, badge);
+      statusEl.textContent = isHi() ? 'बोल रहा हूँ…' : 'Speaking…';
+      speak(reply);
+      setTimeout(() => { statusEl.textContent = isHi() ? 'तैयार' : 'Ready'; }, 600);
     }
 
     // ====== Events ======
-    sendBtn.addEventListener('click', ()=> handlePrompt(textInput.value.trim()));
+    sendBtn.addEventListener('click', () => handlePrompt(textInput.value.trim()));
     textInput.addEventListener('keydown', e => { if (e.key === 'Enter') handlePrompt(textInput.value.trim()); });
 
     if (recognition){
-      recognition.onstart = ()=>{ statusEl.textContent = currentLang.startsWith('hi') ? 'सुन रहा हूँ…' : 'Listening…'; setListening(true); };
+      recognition.onstart = () => { statusEl.textContent = isHi() ? 'सुन रहा हूँ…' : 'Listening…'; setListening(true); };
       recognition.onerror = e => { statusEl.textContent = `Mic error: ${e.error}`; setListening(false); };
-      recognition.onend = ()=>{ statusEl.textContent = currentLang.startsWith('hi') ? 'प्रोसेस कर रहा हूँ…' : 'Processing…'; setListening(false); };
+      recognition.onend = () => { setListening(false); };
       recognition.onresult = async ev => {
         const transcript = ev.results[0][0].transcript.trim();
-        textInput.value = '';
         await handlePrompt(transcript);
       };
-      micBtn.addEventListener('click', ()=>{ if (!listening) recognition.start(); });
+      micBtn.addEventListener('click', () => {
+        if (listening) { try { recognition.stop(); } catch {} return; }
+        try { recognition.start(); } catch {}
+      });
     } else {
-      micBtn.addEventListener('click', ()=> textInput.focus());
+      micBtn.addEventListener('click', () => {
+        statusEl.textContent = isHi() ? 'बोलकर लिखने के लिए Chrome/Edge उपयोग करें।' : 'Use Chrome/Edge for voice input.';
+        textInput.focus();
+      });
     }
 
-    toggleLangBtn.addEventListener('click', ()=>{
-      currentLang = currentLang.startsWith('hi') ? 'en-GB' : 'hi-IN';
-      langBadge.textContent = currentLang.startsWith('hi') ? 'हिंदी' : 'English';
+    toggleLangBtn.addEventListener('click', () => {
+      currentLang = isHi() ? 'en-IN' : 'hi-IN';
+      langBadge.textContent = isHi() ? 'हिंदी' : 'English';
+      textInput.placeholder = isHi() ? 'अपना प्रश्न लिखें…' : 'Type your farming question…';
       if (recognition) recognition.lang = currentLang;
-      statusEl.textContent = currentLang.startsWith('hi') ? 'भाषा: हिंदी' : 'Language: English';
+      statusEl.textContent = isHi() ? 'भाषा: हिंदी' : 'Language: English';
     });
   </script>
 </body>

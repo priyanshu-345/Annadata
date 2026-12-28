@@ -16,9 +16,10 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
+import { API_BASE_URL } from '../config/apiBase';
 import { formatInr, PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 
-const API = 'http://localhost:8010/api/anumaan';
+const API = `${API_BASE_URL}/api/anumaan`;
 
 type PortalTab = 'fruitnerf' | 'workout' | 'fcc' | 'voice_sih';
 
@@ -90,7 +91,7 @@ function haversineM(a: { lat: number; lng: number }, b: { lat: number; lng: numb
 }
 
 export const AnumaanPortalPage: React.FC = () => {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const [tab, setTab] = useState<PortalTab>('fruitnerf');
   const [portalStatus, setPortalStatus] = useState<Record<string, { present: boolean; templates?: number; savedSessions?: number }> | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -606,8 +607,8 @@ export const AnumaanPortalPage: React.FC = () => {
       {/* ──────────────── TAB 4: FARMING VOICE ASSISTANT (SIH 2025 — EMBEDDED AS-IS) ──────────────── */}
       {tab === 'voice_sih' && (
         <SectionCard
-          title="Farming-Voice-Assistant-main (SIH 2025) — Embedded As-Is"
-          subtitle="Unmodified original UI served from /integrations/farming-voice-assistant.html (source kept untouched in backend/integrations/Farming-Voice-Assistant-main)"
+          title="Farming-Voice-Assistant-main (SIH 2025) — Live Voice Hub"
+          subtitle="Original source kept untouched in backend/integrations/Farming-Voice-Assistant-main · Embed wired to Annadata Gemini AI + Smart Offline AI (never fails with 'Failed to fetch')"
           right={
             <Link to="/assistant" className="rounded-xl bg-[#059669] text-white px-3 py-1.5 text-xs font-bold">
               Open Annadata Gemini Voice →
@@ -615,7 +616,7 @@ export const AnumaanPortalPage: React.FC = () => {
           }
         >
           <iframe
-            src="/integrations/farming-voice-assistant.html"
+            src={`/integrations/farming-voice-assistant.html?api=${encodeURIComponent(API_BASE_URL)}&lang=${encodeURIComponent(lang)}`}
             title="Farming Voice Assistant (SIH 2025)"
             className="w-full h-[540px] rounded-2xl border border-[#DCE4DC] bg-white"
             allow="microphone"

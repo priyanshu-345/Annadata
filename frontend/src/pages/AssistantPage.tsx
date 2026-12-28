@@ -85,11 +85,30 @@ export const AssistantPage: React.FC = () => {
   }, []);
 
   const buildLocalFallback = (query: string): { text: string; cite: string; engine: string } => {
-    const q = query.toLowerCase();
+    const q = query.toLowerCase().trim();
+    const isGreet = /^(hi+|hello+|hey+|hlo|namaste|namaskar|pranam|ram ram|good\s*(morning|evening|afternoon)|नमस्ते|नमस्कार|प्रणाम|हाय|हेलो)[!.,?\s]*$/i.test(q) || ['kaise ho', 'how are you', 'who are you', 'कैसे हो'].some((k) => q.includes(k));
     const isDisease = ['peele', 'yellow', 'rust', 'disease', 'patte', 'blight', 'रोग', 'पीले', 'पत्ती', 'ਬੀਮਾਰੀ', 'ਪੱਤੇ', 'पिवळी', 'पीयर'].some((k) => q.includes(k));
     const isMandi = ['mandi', 'rate', 'price', 'bhav', 'msp', 'मंडी', 'भाव', 'ਭਾਅ', 'बाजारभाव'].some((k) => q.includes(k));
     const isWater = ['water', 'paani', 'sinchai', 'irrigation', 'drip', 'पानी', 'सिंचाई', 'ਪਾਣੀ', 'पाणी'].some((k) => q.includes(k));
     const isScheme = ['kcc', 'loan', 'pmfby', 'bima', 'pm-kisan', 'योजना', 'लोन', 'बीमा'].some((k) => q.includes(k));
+    const isBigha = ['bigha', 'biswa', 'acre', 'hectare', 'बीघा', 'बिस्वा', 'एकड़', 'पक्का', 'कच्चा'].some((k) => q.includes(k));
+
+    if (isGreet) {
+      if (lang === 'hi') return { text: `नमस्ते किसान भाई! मैं ठीक हूँ और आपकी मदद के लिए तैयार हूँ (${activeFarm.currentCrop}, नमी ${activeFarm.soil.moisture}%)। रोग, खाद, मंडी भाव/MSP, मौसम, सिंचाई, बीघा माप या सरकारी योजना के बारे में कुछ भी पूछें!`, cite: 'Annadata Multilingual AI', engine: 'offline-multilingual' };
+      if (lang === 'pa') return { text: `ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਕਿਸਾਨ ਭਾਈ! ਮੈਂ ਮਦਦ ਲਈ ਤਿਆਰ ਹਾਂ (${activeFarm.currentCrop})। ਰੋਗ, ਖਾਦ, ਮੰਡੀ ਭਾਅ, ਮੌਸਮ ਜਾਂ ਯੋਜਨਾ ਬਾਰੇ ਪੁੱਛੋ!`, cite: 'Annadata Multilingual AI', engine: 'offline-multilingual' };
+      if (lang === 'mr') return { text: `नमस्कार शेतकरी मित्रांनो! मी मदतीसाठी तयार आहे (${activeFarm.currentCrop}). रोग, खते, बाजारभाव, हवामान किंवा योजनांबद्दल विचारा!`, cite: 'Annadata Multilingual AI', engine: 'offline-multilingual' };
+      if (lang === 'bho') return { text: `प्रणाम किसान भाई! हम राउर मदद खातिर तैयार बानी (${activeFarm.currentCrop})। रोग, खाद, मंडी भाव भा मौसम के बारे में पूछीं!`, cite: 'Annadata Multilingual AI', engine: 'offline-multilingual' };
+      return { text: `Namaste! I am your Annadata AI Voice Assistant (${activeFarm.currentCrop}, moisture ${activeFarm.soil.moisture}%). Ask me anything about crop diseases, NPK, mandi prices/MSP, weather, irrigation, bigha conversion, or schemes!`, cite: 'Annadata Multilingual AI', engine: 'offline-multilingual' };
+    }
+    if (isBigha) {
+      return {
+        text: lang === 'hi'
+          ? `UP मानक: 1 पक्का बीघा = 2,529.29 वर्ग मीटर (20 बिस्वा), 1 कच्चा बीघा = 843.10 वर्ग मीटर (1/3 पक्का बीघा), 1 एकड़ = 4,046.86 वर्ग मीटर (~1.6 पक्का / ~4.8 कच्चा बीघा)।`
+          : `UP Standard: 1 Pucca Bigha = 2,529.29 sq m (20 biswa), 1 Kachha Bigha = 843.10 sq m (1/3 Pucca Bigha), 1 Acre = 4,046.86 sq m (~1.6 Pucca / ~4.8 Kachha Bigha).`,
+        cite: 'UP Land Unit Standard',
+        engine: 'offline-multilingual',
+      };
+    }
 
     if (isDisease) {
       if (lang === 'hi') return { text: `${activeFarm.currentCrop} में पत्ते पीले होना नाइट्रोजन कमी (N: ${activeFarm.soil.nitrogen}), नमी या फफूँद रोग से हो सकता है। Crop Doctor AI में पत्ती की फोटो स्कैन करें और दवा से पहले KVK विशेषज्ञ से पुष्टि करें।`, cite: 'ICAR / KVK Safe Guidance', engine: 'offline-multilingual' };
