@@ -4,19 +4,34 @@ import {
   Apple,
   CheckCircle2,
   MapPin,
+  Mic,
   Pause,
+  PhoneCall,
   Play,
   RotateCcw,
   Save,
+  Send,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { formatInr, PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 
 const API = 'http://localhost:8010/api/anumaan';
 
-type PortalTab = 'fruitnerf' | 'workout';
+type PortalTab = 'fruitnerf' | 'workout' | 'fcc' | 'voice_sih';
+
+interface FccLogItem {
+  id: string;
+  channel: string;
+  language: string;
+  farmerPhone: string;
+  topic: string;
+  message: string;
+  reply: string;
+  createdAt: string;
+}
 
 interface FruitStatus {
   repoPresent: boolean;
@@ -100,6 +115,14 @@ export const AnumaanPortalPage: React.FC = () => {
   const [saveNotes, setSaveNotes] = useState('');
   const [sessions, setSessions] = useState<SavedSession[]>([]);
 
+  // ---------- 3. Farmer-Call-Center-master (Krashak.AI) state ----------
+  const [fccLogs, setFccLogs] = useState<FccLogItem[]>([]);
+  const [fccChannel, setFccChannel] = useState('Voice Call');
+  const [fccTopic, setFccTopic] = useState('Wheat');
+  const [fccPhone, setFccPhone] = useState('');
+  const [fccMsg, setFccMsg] = useState('');
+  const [fccListening, setFccListening] = useState(false);
+
   const watchRef = useRef<number | null>(null);
   const motionRef = useRef<((e: DeviceMotionEvent) => void) | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
@@ -118,6 +141,40 @@ export const AnumaanPortalPage: React.FC = () => {
     fetch(`${API}/status`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.integrations) setPortalStatus(d.integrations); }).catch(() => {});
     fetch(`${API}/fruitnerf/status`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setFnStatus(d); }).catch(() => {});
     fetch(`${API}/sessions`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.sessions) setSessions(d.sessions); }).catch(() => {});
+    fetch(`${API}/fcc/logs`).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d?.logs) setFccLogs(d.logs); }).catch(() => {});
+  };
+
+  const submitFccLog = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fccMsg.trim()) return;
+    const res = await fetch(`${API}/fcc/logs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ channel: fccChannel, language: 'hi', farmerPhone: fccPhone, topic: fccTopic, message: fccMsg.trim() }),
+    });
+    if (res.ok) {
+      setFccMsg('');
+      loadAllMeta();
+      notify('Farmer Call Center query logged & auto-replied!');
+    }
+  };
+
+  const startFccVoice = () => {
+    const SR = (window as unknown as { SpeechRecognition?: new () => unknown; webkitSpeechRecognition?: new () => unknown }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
+    if (!SR) { notify('Voice mic requires Chrome/Edge or Android WebView.'); return; }
+    const rec = new SR() as { lang: string; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onerror: () => void; onend: () => void; start: () => void };
+    rec.lang = 'hi-IN';
+    setFccListening(true);
+    rec.onresult = (ev) => { const txt = ev.results?.[0]?.[0]?.transcript || ''; if (txt) setFccMsg(txt); };
+    rec.onerror = () => setFccListening(false);
+    rec.onend = () => setFccListening(false);
+    rec.start();
+  };
+
+  const deleteFccLog = async (id: string) => {
+    await fetch(`${API}/fcc/logs/${id}`, { method: 'DELETE' });
+    setFccLogs((prev) => prev.filter((l) => l.id !== id));
   };
 
   useEffect(() => {
@@ -307,10 +364,10 @@ export const AnumaanPortalPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        moduleCode="ANUMAAN (अनुमान) · Fruit Counting & Step Telemetry"
-        title={t('Anumaan — Orchard Fruit AI & Field Step Computer', 'अनुमान — फल गिनती AI और स्टेप ट्रैकर पोर्टल')}
-        subtitle="Integrated tools: FruitNeRF-main (Orchard 11-Fruit Counter) and OpenWorkoutTracker-master (PeakFinder Step & Distance Computer)."
-        actions={<StatusBadge variant="good">2 Modules Active</StatusBadge>}
+        moduleCode="ANUMAAN (अनुमान) · 4 Integrated AI & Voice Projects"
+        title={t('Anumaan — Orchard AI, Steps, Call Center & Voice Hub', 'अनुमान — फल AI, स्टेप्स, कॉल सेंटर व वॉइस असिस्टेंट')}
+        subtitle="Integrated AS-IS inside backend/integrations/: FruitNeRF-main, OpenWorkoutTracker-master, Farmer-Call-Center-master (Krashak.AI), and Farming-Voice-Assistant-main (SIH 2025)."
+        actions={<StatusBadge variant="good">4 Modules Active</StatusBadge>}
       />
 
       {toast && (
@@ -320,23 +377,27 @@ export const AnumaanPortalPage: React.FC = () => {
       )}
 
       {/* Integration Status Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="1. FruitNeRF-main" value={fnStatus?.repoPresent ? `${fnStatus.templates.filter((x) => x.present).length} .ply` : 'Ready'} hint="3D Orchard Fruit Counter" icon={<Apple className="h-4 w-4" />} tone="green" />
-        <StatCard label="2. OpenWorkoutTracker" value={portalStatus?.OpenWorkoutTracker?.present ? `${sessions.length} saved` : 'Ready'} hint="PeakFinder Step & Distance Computer" icon={<Activity className="h-4 w-4" />} tone="sky" />
+        <StatCard label="2. OpenWorkoutTracker" value={portalStatus?.OpenWorkoutTracker?.present ? `${sessions.length} saved` : 'Ready'} hint="PeakFinder Step Computer" icon={<Activity className="h-4 w-4" />} tone="sky" />
+        <StatCard label="3. Farmer-Call-Center" value={`${fccLogs.length} calls`} hint="Krashak.AI Call/SMS Desk" icon={<PhoneCall className="h-4 w-4" />} tone="amber" />
+        <StatCard label="4. Farming-Voice-AI" value="SIH 2025" hint="Embedded Native UI As-Is" icon={<Mic className="h-4 w-4" />} tone="default" />
       </div>
 
-      {/* 2-Tab Switcher */}
+      {/* 4-Tab Switcher */}
       <div className="flex flex-wrap gap-2 rounded-2xl bg-white p-1.5 border border-[#DCE4DC]">
         {[
-          { id: 'fruitnerf', label: '1. FruitNeRF (Fruit Counter)', icon: Apple },
-          { id: 'workout', label: '2. OpenWorkoutTracker (PeakFinder)', icon: Activity },
+          { id: 'fruitnerf', label: '1. FruitNeRF (Fruit AI)', icon: Apple },
+          { id: 'workout', label: '2. OpenWorkoutTracker', icon: Activity },
+          { id: 'fcc', label: '3. Farmer Call Center (Krashak.AI)', icon: PhoneCall },
+          { id: 'voice_sih', label: '4. Farming Voice Assistant', icon: Mic },
         ].map((item) => {
           const Icon = item.icon;
           return (
             <button
               key={item.id}
               onClick={() => setTab(item.id as PortalTab)}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors cursor-pointer ${tab === item.id ? 'bg-[#0A2F1F] text-white' : 'text-[#46574E] hover:bg-[#ECF1EC]'}`}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors cursor-pointer ${tab === item.id ? 'bg-[#0A2F1F] text-white' : 'text-[#46574E] hover:bg-[#ECF1EC]'}`}
             >
               <Icon className="h-3.5 w-3.5" /> {item.label}
             </button>
@@ -480,6 +541,86 @@ export const AnumaanPortalPage: React.FC = () => {
             </SectionCard>
           )}
         </div>
+      )}
+
+      {/* ──────────────── TAB 3: FARMER CALL CENTER (KRASHAK.AI) ──────────────── */}
+      {tab === 'fcc' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <SectionCard
+            title="Farmer-Call-Center (Krashak.AI) — Integrated As-Is"
+            subtitle="Source preserved untouched at backend/integrations/Farmer-Call-Center-master · Call, Voice & SMS Advisory Hub"
+            className="lg:col-span-7"
+          >
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4 text-[11px] font-bold">
+              <Link to="/crop-planner" className="rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] p-2.5 text-center text-[#065F46] hover:bg-[#D1FAE5]">Crop Rec.</Link>
+              <Link to="/crop-doctor" className="rounded-xl bg-[#FEF2F2] border border-[#FECACA] p-2.5 text-center text-[#991B1B] hover:bg-[#FEE2E2]">Disease AI</Link>
+              <Link to="/seeds-fertilizer" className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] p-2.5 text-center text-[#92400E] hover:bg-[#FEF3C7]">Fertilizer</Link>
+              <Link to="/weather" className="rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] p-2.5 text-center text-[#075985] hover:bg-[#E0F2FE]">Weather</Link>
+              <Link to="/assistant" className="rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] p-2.5 text-center text-[#312E81] hover:bg-[#E0E7FF]">AI Voice</Link>
+            </div>
+            <form onSubmit={submitFccLog} className="space-y-2.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <select value={fccChannel} onChange={(e) => setFccChannel(e.target.value)} className="rounded-lg border border-[#DCE4DC] bg-white px-2.5 py-2 font-bold">
+                  <option>Voice Call</option>
+                  <option>SMS Query</option>
+                  <option>Web Ticket</option>
+                </select>
+                <input value={fccTopic} onChange={(e) => setFccTopic(e.target.value)} placeholder="Crop / Topic (e.g. Wheat)" className="rounded-lg border border-[#DCE4DC] bg-white px-2.5 py-2 font-semibold" />
+                <input value={fccPhone} onChange={(e) => setFccPhone(e.target.value)} placeholder="Phone (optional)" className="rounded-lg border border-[#DCE4DC] bg-white px-2.5 py-2" />
+              </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={startFccVoice} className={`rounded-xl px-3 py-2 text-white font-bold cursor-pointer ${fccListening ? 'bg-red-600 animate-pulse' : 'bg-[#D97706]'}`}>
+                  <Mic className="h-4 w-4" />
+                </button>
+                <input value={fccMsg} onChange={(e) => setFccMsg(e.target.value)} placeholder="Speak or type farmer problem (Hindi/English)..." className="flex-1 min-w-0 rounded-xl border border-[#DCE4DC] bg-white px-3 py-2" />
+                <button type="submit" className="inline-flex items-center gap-1 rounded-xl bg-[#0A2F1F] text-white px-4 py-2 font-extrabold cursor-pointer">
+                  <Send className="h-3.5 w-3.5" /> Log
+                </button>
+              </div>
+              <div className="pt-1 text-[11px] text-[#5B6D62]">
+                Toll-Free Official Helpline: <a href="tel:18001801551" className="font-bold text-[#059669] hover:underline">1800-180-1551 (Kisan Call Centre)</a>
+              </div>
+            </form>
+          </SectionCard>
+          <SectionCard title={`Call / SMS History (${fccLogs.length})`} subtitle="Saved in SQLite (fcc_call_logs)" className="lg:col-span-5">
+            {fccLogs.length === 0 ? (
+              <p className="text-xs text-[#5B6D62] py-8 text-center">No call/SMS queries logged yet.</p>
+            ) : (
+              <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1 text-xs">
+                {fccLogs.map((l) => (
+                  <div key={l.id} className="rounded-xl border border-[#DCE4DC] bg-[#F8FAF8] p-3 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusBadge variant="info">{l.channel} · {l.topic}</StatusBadge>
+                      <button onClick={() => deleteFccLog(l.id)} className="text-red-500 hover:bg-red-50 p-1 rounded cursor-pointer"><Trash2 className="h-3.5 w-3.5" /></button>
+                    </div>
+                    <div className="font-bold text-[#0A2F1F]">{l.message}</div>
+                    <div className="text-[11px] text-[#46574E]">{l.reply}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </SectionCard>
+        </div>
+      )}
+
+      {/* ──────────────── TAB 4: FARMING VOICE ASSISTANT (SIH 2025 — EMBEDDED AS-IS) ──────────────── */}
+      {tab === 'voice_sih' && (
+        <SectionCard
+          title="Farming-Voice-Assistant-main (SIH 2025) — Embedded As-Is"
+          subtitle="Unmodified original UI served from /integrations/farming-voice-assistant.html (source kept untouched in backend/integrations/Farming-Voice-Assistant-main)"
+          right={
+            <Link to="/assistant" className="rounded-xl bg-[#059669] text-white px-3 py-1.5 text-xs font-bold">
+              Open Annadata Gemini Voice →
+            </Link>
+          }
+        >
+          <iframe
+            src="/integrations/farming-voice-assistant.html"
+            title="Farming Voice Assistant (SIH 2025)"
+            className="w-full h-[540px] rounded-2xl border border-[#DCE4DC] bg-white"
+            allow="microphone"
+          />
+        </SectionCard>
       )}
 
       {/* Save / Discard Activity Modal */}

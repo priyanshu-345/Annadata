@@ -10,6 +10,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useUserGps } from './UserGpsPicker';
+import { convertAreaUnits } from '../utils/landUnits';
 import { SectionCard, StatCard, StatusBadge } from './ui';
 
 interface TrackPt {
@@ -516,12 +517,17 @@ export const GeoPulseDistanceTracker: React.FC<{ onDistanceChange?: (m: number) 
           icon={<Navigation className="h-4 w-4" />}
           tone="green"
         />
-        <StatCard
-          label="Bigha & Biswa / Visha"
-          value={`${wholeBigha} Bigha ${biswaVal.toFixed(1)}`}
-          hint={`${biswaVal.toFixed(1)} ${activeStd.subName} (${bighaDecimal.toFixed(3)} Bigha)`}
-          tone="sky"
-        />
+        {(() => {
+          const u = convertAreaUnits(displayAreaM2, standard);
+          return (
+            <StatCard
+              label="Pucca & Kachha Bigha"
+              value={`${u.puccaBigha.toFixed(2)} P · ${u.kachhaBigha.toFixed(2)} K`}
+              hint={`${u.puccaLabel} | ${u.kachhaLabel}`}
+              tone="sky"
+            />
+          );
+        })()}
         <StatCard
           label={usingExactPolygon ? 'Exact GPS Polygon Area' : 'Est. Area (from Walk Perimeter)'}
           value={`${Math.round(displayAreaM2).toLocaleString('en-IN')} m²`}

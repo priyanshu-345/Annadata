@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Crosshair, Loader2, MapPin, Search, X } from 'lucide-react';
+import { CheckCircle2, Crosshair, Loader2, MapPin, Mic, MicOff, Search, X } from 'lucide-react';
 
 export interface UserGpsLocation {
   lat: number;
@@ -99,6 +99,7 @@ export const UserGpsPicker: React.FC<UserGpsPickerProps> = ({
   const [searching, setSearching] = useState(false);
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [searchSource, setSearchSource] = useState<string | null>(null);
+  const [voiceListening, setVoiceListening] = useState(false);
 
   const [manualCoord, setManualCoord] = useState(value ? `${value.lat.toFixed(6)}, ${value.lng.toFixed(6)}` : '');
   const [manualLabel, setManualLabel] = useState(value?.label || '');
@@ -133,29 +134,86 @@ export const UserGpsPicker: React.FC<UserGpsPickerProps> = ({
     );
   };
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const q = query.trim();
+  const runSearchQuery = async (rawQ: string) => {
+    const q = rawQ.trim();
     if (q.length < 2) {
-      setGpsError('Type at least 2 letters of your village, tehsil, or city.');
+      setGpsError('Type or speak at least 2 letters of your village, tehsil, or city.');
       return;
     }
     setGpsError(null);
     setSearching(true);
+    // Try FastAPI backend first, then fall back DIRECTLY to Open-Meteo HTTPS geocoding (works on Netlify & APK!)
     try {
       const res = await fetch(`${SEARCH_API}?q=${encodeURIComponent(q)}`);
-      if (!res.ok) throw new Error('search failed');
-      const data = await res.json();
-      setHits(data.results || []);
-      setSearchSource(data.source || null);
-      if ((data.results || []).length === 0) {
-        setGpsError(`No location matched "${q}". Try your nearest town or paste exact Lat, Lng.`);
+      if (res.ok) {
+        const data = await res.json();
+        if ((data.results || []).length > 0) {
+          setHits(data.results);
+          setSearchSource(data.source || 'backend');
+          setSearching(false);
+          return;
+        }
       }
     } catch {
-      setGpsError('Could not reach location search API (check backend on port 8010). You can still use Live GPS or manual Lat, Lng.');
+      // Fall through to direct Open-Meteo geocoding
+    }
+    try {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json&countryCode=IN`;
+      const r2 = await fetch(url);
+      if (r2.ok) {
+        const d2 = await r2.json();
+        const mapped: SearchHit[] = (d2.results || []).map((r: { name: string; admin1?: string; admin2?: string; latitude: number; longitude: number }) => ({
+          name: r.name,
+          admin1: r.admin1 || '',
+          admin2: r.admin2 || '',
+          lat: r.latitude,
+          lng: r.longitude,
+        }));
+        setHits(mapped);
+        setSearchSource('open-meteo-live');
+        if (mapped.length === 0) {
+          setGpsError(`No location matched "${q}". Try your nearest town or paste Lat, Lng.`);
+        }
+      } else {
+        setGpsError(`No location matched "${q}".`);
+      }
+    } catch {
+      setGpsError('Location search unavailable offline. Use Live GPS or paste Lat, Lng.');
     } finally {
       setSearching(false);
     }
+  };
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runSearchQuery(query);
+  };
+
+  const handleVoiceLocationSearch = () => {
+    const w = window as unknown as {
+      SpeechRecognition?: new () => { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onerror: () => void; onend: () => void; start: () => void };
+      webkitSpeechRecognition?: new () => { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onerror: () => void; onend: () => void; start: () => void };
+    };
+    const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!SR) {
+      setGpsError('Voice mic requires Chrome/Edge or Android WebView speech support.');
+      return;
+    }
+    const rec = new SR();
+    rec.lang = 'hi-IN';
+    rec.interimResults = false;
+    setVoiceListening(true);
+    setGpsError(null);
+    rec.onresult = (ev) => {
+      const spoken = (ev.results?.[0]?.[0]?.transcript || '').trim();
+      if (spoken) {
+        setQuery(spoken);
+        runSearchQuery(spoken);
+      }
+    };
+    rec.onerror = () => setVoiceListening(false);
+    rec.onend = () => setVoiceListening(false);
+    rec.start();
   };
 
   const handleManualApply = (e: React.FormEvent) => {
@@ -239,20 +297,28 @@ export const UserGpsPicker: React.FC<UserGpsPickerProps> = ({
           </button>
         </div>
 
-        {/* Option 2: Village / City / District Search */}
+        {/* Option 2: Village / City / District Search + Voice Mic */}
         <form onSubmit={handleSearch} className="rounded-xl bg-[#F4F7F4] border border-[#DCE4DC] p-3 space-y-2">
-          <div className="text-[11px] font-extrabold text-[#0A2F1F] uppercase">Option 2 · Search Village / City</div>
+          <div className="text-[11px] font-extrabold text-[#0A2F1F] uppercase">Option 2 · Search or Speak Village</div>
           <div className="flex gap-1.5">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. Barabanki, Nashik, Ludhiana"
+              placeholder="e.g. Barabanki, Nashik, Lucknow"
               className="w-full min-w-0 rounded-lg border border-[#DCE4DC] bg-white px-2.5 py-1.5 text-xs font-semibold"
             />
             <button
+              type="button"
+              onClick={handleVoiceLocationSearch}
+              title="Speak village / city name"
+              className={`inline-flex items-center justify-center rounded-lg px-2.5 text-xs font-bold text-white shrink-0 cursor-pointer ${voiceListening ? 'bg-red-600 animate-pulse' : 'bg-[#D97706] hover:bg-[#B45309]'}`}
+            >
+              {voiceListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
+            </button>
+            <button
               type="submit"
               disabled={searching}
-              className="inline-flex items-center justify-center rounded-lg bg-[#0369A1] hover:bg-[#075985] px-2.5 text-xs font-bold text-white shrink-0"
+              className="inline-flex items-center justify-center rounded-lg bg-[#0369A1] hover:bg-[#075985] px-2.5 text-xs font-bold text-white shrink-0 cursor-pointer"
             >
               {searching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
             </button>

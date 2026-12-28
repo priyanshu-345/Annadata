@@ -19,6 +19,7 @@ import { UserGpsPicker, useUserGps } from '../components/UserGpsPicker';
 import { GeoPulseDistanceTracker } from '../components/GeoPulseDistanceTracker';
 import { InteractiveSatelliteMap, LatLngPoint } from '../components/InteractiveSatelliteMap';
 import { FieldPolygon3dView } from '../components/FieldPolygon3dView';
+import { convertAreaUnits } from '../utils/landUnits';
 import { PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
 
 interface Coord extends LatLngPoint {}
@@ -322,36 +323,41 @@ export const GpsFieldsMeasurePage: React.FC = () => {
         ))}
       </div>
 
-      {/* Live Output KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label={standard}
-          value={`${bighaVal.toFixed(3)} Bigha`}
-          hint={`${wholeBigha} Bigha ${subUnits} ${activeStd.subName}`}
-          icon={<Ruler className="h-4 w-4" />}
-          tone="green"
-        />
-        <StatCard
-          label="Area (m² / ft²)"
-          value={`${Math.round(areaSqM).toLocaleString('en-IN')} m²`}
-          hint={`${Math.round(sqFeetVal).toLocaleString('en-IN')} ft² · ${Math.round(sqYardsVal).toLocaleString('en-IN')} Gaj`}
-          tone="sky"
-        />
-        <StatCard
-          label={drawMode === 'distance_path' ? 'Total Path Distance' : 'Distance / Longest Edge'}
-          value={`${(drawMode === 'distance_path' ? distM : Math.max(distM, ...edgeLengthsM, 0)).toFixed(2)} m`}
-          hint={`${((drawMode === 'distance_path' ? distM : Math.max(distM, ...edgeLengthsM, 0)) * 3.28084).toFixed(1)} ft`}
-          icon={<Navigation className="h-4 w-4" />}
-          tone="amber"
-        />
-        <StatCard
-          label="Perimeter / Acres"
-          value={`${perimM.toFixed(1)} m`}
-          hint={`${acresVal.toFixed(3)} ac · ${hectaresVal.toFixed(4)} ha`}
-          icon={<Compass className="h-4 w-4" />}
-          tone="default"
-        />
-      </div>
+      {/* Live Output KPIs — BOTH Pucca Bigha & Kachha Bigha shown together! */}
+      {(() => {
+        const u = convertAreaUnits(areaSqM, standard);
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <StatCard
+              label="Pucca / Kachha Bigha"
+              value={`${u.puccaBigha.toFixed(2)} P · ${u.kachhaBigha.toFixed(2)} K`}
+              hint={`${u.puccaLabel} | ${u.kachhaLabel}`}
+              icon={<Ruler className="h-4 w-4" />}
+              tone="green"
+            />
+            <StatCard
+              label="Area (m² / ft²)"
+              value={`${Math.round(areaSqM).toLocaleString('en-IN')} m²`}
+              hint={`${Math.round(sqFeetVal).toLocaleString('en-IN')} ft² · ${Math.round(sqYardsVal).toLocaleString('en-IN')} Gaj`}
+              tone="sky"
+            />
+            <StatCard
+              label={drawMode === 'distance_path' ? 'Total Path Distance' : 'Distance / Longest Edge'}
+              value={`${(drawMode === 'distance_path' ? distM : Math.max(distM, ...edgeLengthsM, 0)).toFixed(2)} m`}
+              hint={`${((drawMode === 'distance_path' ? distM : Math.max(distM, ...edgeLengthsM, 0)) * 3.28084).toFixed(1)} ft`}
+              icon={<Navigation className="h-4 w-4" />}
+              tone="amber"
+            />
+            <StatCard
+              label="Perimeter / Acres"
+              value={`${perimM.toFixed(1)} m`}
+              hint={`${acresVal.toFixed(3)} ac · ${hectaresVal.toFixed(4)} ha`}
+              icon={<Compass className="h-4 w-4" />}
+              tone="default"
+            />
+          </div>
+        );
+      })()}
 
       {/* SCREEN 1: INTERACTIVE GOOGLE SATELLITE EDGE DRAWING (NO WALKING REQUIRED!) */}
       {screen === 'map' && (

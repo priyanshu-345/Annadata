@@ -100,7 +100,18 @@ export const SoilIntelligencePage: React.FC = () => {
   const [analysis, setAnalysis] = useState<AnalysisResp | null>(null);
   const [soilTypeRes, setSoilTypeRes] = useState<{ predictedSoilType: string; predictions: Array<{ label: string; confidence: number }>; note: string } | null>(null);
   const [soilPhotoUrl, setSoilPhotoUrl] = useState<string | null>(null);
-  const [photoRes, setPhotoRes] = useState<{ surfaceMoistureLabel: string; estimatedMoistureHintPct: number; whiteCrustPct: number; salinityCrustAlert: boolean; organicToneHint: string; disclaimer: string } | null>(null);
+  const [photoRes, setPhotoRes] = useState<{
+    surfaceMoistureLabel: string;
+    estimatedMoistureHintPct: number;
+    whiteCrustPct: number;
+    salinityCrustAlert: boolean;
+    organicToneHint: string;
+    disclaimer: string;
+    soilType?: string;
+    soilTypeHindi?: string;
+    soilConfidencePct?: number;
+    bestCrops?: string[];
+  } | null>(null);
   const [bestFarmRes, setBestFarmRes] = useState<{
     isSoil?: boolean;
     analysisTrace?: Array<{ step: string; ok: boolean; detail: string }>;
@@ -417,10 +428,32 @@ export const SoilIntelligencePage: React.FC = () => {
           <SectionCard title="Live Camera / Photo Soil Surface Check (OpenCV)" subtitle="Estimates surface moisture, darkness & white salt crust" className="lg:col-span-6">
             <CameraUploadCapture captureLabel="Snap & Check Soil Surface" previewUrl={soilPhotoUrl} heightClass="h-[220px]" onCapture={handlePhotoCapture} />
             {photoRes && (
-              <div className="mt-3 rounded-xl bg-[#F4F7F4] border border-[#DCE4DC] p-3 text-xs space-y-1">
+              <div className="mt-3 rounded-xl bg-[#F4F7F4] border border-[#DCE4DC] p-3 text-xs space-y-1.5">
+                {photoRes.soilType && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#DCE4DC]">
+                    <span className="font-extrabold text-[#0A2F1F]">
+                      {photoRes.soilType} {photoRes.soilTypeHindi ? `· ${photoRes.soilTypeHindi}` : ''}
+                    </span>
+                    {photoRes.soilConfidencePct ? (
+                      <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[10px] font-bold text-[#065F46]">
+                        {photoRes.soilConfidencePct}% match
+                      </span>
+                    ) : null}
+                  </div>
+                )}
                 <div><strong>Surface Moisture Hint:</strong> {photoRes.surfaceMoistureLabel} (~{photoRes.estimatedMoistureHintPct}%)</div>
                 <div><strong>White Salt Crust:</strong> {photoRes.whiteCrustPct}% {photoRes.salinityCrustAlert ? '⚠ Alert' : '(Normal)'}</div>
                 <div className="text-[#059669] font-semibold">{photoRes.organicToneHint}</div>
+                {photoRes.bestCrops && photoRes.bestCrops.length > 0 && (
+                  <div className="pt-1 flex flex-wrap gap-1.5 items-center">
+                    <span className="font-bold text-[#0A2F1F]">Best Crops:</span>
+                    {photoRes.bestCrops.map((c) => (
+                      <span key={c} className="rounded-full bg-white border border-[#A7F3D0] px-2.5 py-0.5 text-[10px] font-extrabold text-[#065F46] capitalize">
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             {bestFarmRes && (

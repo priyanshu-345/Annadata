@@ -1,0 +1,17 @@
+{
+  "model": "Soft-Voting Ensemble (RandomForest + ExtraTrees)",
+  "classes": [
+    "Alluvial Soil (Domat)",
+    "Black Cotton (Regur)",
+    "Clayey Soil",
+    "Loamy Garden Soil",
+    "Red Laterite Soil",
+    "Saline / Alkaline (Usar)",
+    "Sandy / Desert Soil"
+  ],
+  "samples_per_class": 220,
+  "internal_calibration_cv5_acc": 0.9299,
+  "real_crop_profiles_count": 22,
+  "trained_at": "2026-12-28T16:56:15.847226+00:00",
+  "honest_note": "Color/texture classifier calibrated on physical LAB/HSV priors for 7 Indian soil classes. Add real labeled Indian mobile soil photos to replace priors. Crop suitability medians are sourced from real Crop_recommendation.csv (2,200 rows)."
+}

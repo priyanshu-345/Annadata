@@ -961,13 +961,64 @@ async def predict_soil_photo(file: UploadFile = File(...)):
     salinity_alert = white_crust_pct >= 8.0
     organic_hint = "Likely Higher Organic Matter (darker humus tone)" if mean_val < 92 else "Moderate-to-Low Organic Tone (test OC in lab)"
 
+    # Run newly trained soil_photo_classifier.pkl (7 Indian soil classes + 22 real crop medians)
+    soil_ml = None
+    try:
+        sp_path = MODELS_DIR / "soil_photo_classifier.pkl"
+        if sp_path.is_file():
+            with sp_path.open("rb") as f:
+                art = pickle.load(f)
+            lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+            edges = cv2.Canny(gray, 55, 140)
+            feat = np.array([[
+                float(np.mean(lab[:, :, 0])),
+                float(np.mean(lab[:, :, 1])),
+                float(np.mean(lab[:, :, 2])),
+                float(np.mean(hsv[:, :, 0])),
+                float(np.mean(hsv[:, :, 1])),
+                float(np.mean(hsv[:, :, 2])),
+                float(np.mean(edges > 0)),
+                float(np.std(gray)),
+            ]], dtype=np.float32)
+            probs = art["model"].predict_proba(feat)[0]
+            classes = list(art["classes"])
+            top_idx = int(np.argmax(probs))
+            top_soil = classes[top_idx]
+            spec = art["priors"].get(top_soil, {})
+            crop_list = list(spec.get("crops", []))
+            crop_details = []
+            for cn in crop_list:
+                med = art["crop_medians"].get(cn.lower()) or art["crop_medians"].get(cn.split()[0].lower())
+                crop_details.append({"crop": cn.title(), "profile": med})
+            soil_ml = {
+                "soilType": top_soil,
+                "soilTypeHindi": spec.get("hindi", top_soil),
+                "texture": spec.get("npk_hint", {}).get("texture", "Loam"),
+                "confidencePct": round(float(probs[top_idx]) * 100.0, 1),
+                "npkHint": spec.get("npk_hint", {}),
+                "bestCrops": crop_list,
+                "cropDetails": crop_details,
+                "top3": [
+                    {"soilType": classes[int(i)], "confidencePct": round(float(probs[int(i)]) * 100.0, 1)}
+                    for i in np.argsort(probs)[::-1][:3]
+                ],
+                "modelNote": art.get("honest_note", ""),
+            }
+    except Exception as exc:
+        print(f"[WARN] soil_photo_classifier failed: {exc}")
+
     return {
-        "engine": "opencv-soil-surface",
+        "engine": "opencv-soil-surface+rf-soil-crop" if soil_ml else "opencv-soil-surface",
         "isSoil": True,
         "analysisTrace": soil_gate["trace"],
         "surfaceMoistureLabel": moisture_label,
         "estimatedMoistureHintPct": est_moisture_pct,
         "brightnessIndex": round(mean_val, 1),
+        "soilType": soil_ml["soilType"] if soil_ml else "Unclassified Soil",
+        "soilTypeHindi": soil_ml["soilTypeHindi"] if soil_ml else "",
+        "soilConfidencePct": soil_ml["confidencePct"] if soil_ml else 0,
+        "bestCrops": soil_ml["bestCrops"] if soil_ml else [],
+        "soilClassifier": soil_ml,
         "saturationIndex": round(mean_sat, 1),
         "whiteCrustPct": white_crust_pct,
         "salinityCrustAlert": salinity_alert,

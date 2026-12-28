@@ -617,3 +617,110 @@ def delete_session(sid: str):
     c.commit()
     c.close()
     return {"deleted": True, "id": sid}
+
+
+# ---------- 3 & 4. NEWLY INTEGRATED PROJECTS (AS-IS inside backend/integrations/) ----------
+FCC_DIR = INT_DIR / "Farmer-Call-Center-master" / "Farmer-Call-Center-master"
+FVA_DIR = INT_DIR / "Farming-Voice-Assistant-main" / "Farming-Voice-Assistant-main"
+
+
+def _init_fcc_table() -> None:
+    c = _conn()
+    c.execute(
+        """
+        CREATE TABLE IF NOT EXISTS fcc_call_logs (
+            id TEXT PRIMARY KEY,
+            channel TEXT NOT NULL,
+            language TEXT DEFAULT 'hi',
+            farmer_phone TEXT DEFAULT '',
+            topic TEXT NOT NULL,
+            message TEXT NOT NULL,
+            reply TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    c.commit()
+    c.close()
+
+
+_init_fcc_table()
+
+
+class FccLogIn(BaseModel):
+    channel: str = "Voice Call"
+    language: str = "hi"
+    farmerPhone: str = ""
+    topic: str = "Crop Advisory"
+    message: str
+
+
+@router.get("/new-projects/status")
+def new_projects_status():
+    return {
+        "farmerCallCenter": {
+            "present": FCC_DIR.is_dir(),
+            "path": "backend/integrations/Farmer-Call-Center-master",
+            "modules": ["crop", "disease", "fertilizer", "sms", "voice"],
+            "pdfGuidePresent": (FCC_DIR / "UIA- Krashak.AI.pdf").is_file(),
+        },
+        "farmingVoiceAssistant": {
+            "present": FVA_DIR.is_dir(),
+            "path": "backend/integrations/Farming-Voice-Assistant-main",
+            "frontendEmbedded": "/integrations/farming-voice-assistant.html",
+            "originalServer": "backend/integrations/Farming-Voice-Assistant-main/Farming-Voice-Assistant-main/backend/server.js",
+        },
+    }
+
+
+@router.get("/fcc/logs")
+def fcc_list_logs():
+    c = _conn()
+    rows = c.execute("SELECT * FROM fcc_call_logs ORDER BY created_at DESC LIMIT 50").fetchall()
+    c.close()
+    return {
+        "logs": [
+            {
+                "id": r["id"],
+                "channel": r["channel"],
+                "language": r["language"],
+                "farmerPhone": r["farmer_phone"],
+                "topic": r["topic"],
+                "message": r["message"],
+                "reply": r["reply"],
+                "createdAt": r["created_at"],
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.post("/fcc/logs")
+def fcc_log_call(payload: FccLogIn):
+    if not payload.message.strip():
+        raise HTTPException(status_code=400, detail="Message is required.")
+    from backend.module_gemini_assistant import AssistantAskRequest, _local_multilingual_reply
+
+    auto = _local_multilingual_reply(
+        AssistantAskRequest(question=payload.message, language=payload.language, crop=payload.topic)
+    )
+    lid = f"FCC-{secrets.token_hex(3).upper()}"
+    now = _now_iso()
+    c = _conn()
+    c.execute(
+        "INSERT INTO fcc_call_logs (id, channel, language, farmer_phone, topic, message, reply, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (lid, payload.channel, payload.language, payload.farmerPhone.strip(), payload.topic, payload.message.strip(), auto["answer"], now),
+    )
+    c.commit()
+    c.close()
+    return {"id": lid, "reply": auto["answer"], "createdAt": now}
+
+
+@router.delete("/fcc/logs/{lid}")
+def fcc_delete_log(lid: str):
+    c = _conn()
+    c.execute("DELETE FROM fcc_call_logs WHERE id=?", (lid,))
+    c.commit()
+    c.close()
+    return {"deleted": True, "id": lid}
+

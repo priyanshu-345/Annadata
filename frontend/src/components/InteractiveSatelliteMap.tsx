@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { Layers, Minus, Plus, Crosshair, Move } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Compass, Layers, Minus, Plus, Crosshair, Move } from 'lucide-react';
+import { computeBearing } from '../utils/landUnits';
 
 export interface LatLngPoint {
   lat: number;
@@ -7,7 +8,7 @@ export interface LatLngPoint {
   acc?: number;
 }
 
-export type MapLayerKind = 'google_sat' | 'google_hybrid' | 'esri_sat' | 'osm';
+export type MapLayerKind = 'google_hybrid' | 'google_sat' | 'google_terrain' | 'opentopo' | 'esri_sat' | 'osm';
 
 interface Props {
   center: { lat: number; lng: number };
@@ -50,6 +51,8 @@ function tileUrl(layer: MapLayerKind, z: number, x: number, y: number): string {
   const wrappedX = ((x % max) + max) % max;
   if (layer === 'google_hybrid') return `https://mt1.google.com/vt/lyrs=y&x=${wrappedX}&y=${y}&z=${z}`;
   if (layer === 'google_sat') return `https://mt1.google.com/vt/lyrs=s&x=${wrappedX}&y=${y}&z=${z}`;
+  if (layer === 'google_terrain') return `https://mt1.google.com/vt/lyrs=p&x=${wrappedX}&y=${y}&z=${z}`;
+  if (layer === 'opentopo') return `https://a.tile.opentopomap.org/${Math.min(17, z)}/${wrappedX}/${y}.png`;
   if (layer === 'esri_sat') return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${wrappedX}`;
   return `https://tile.openstreetmap.org/${z}/${wrappedX}/${y}.png`;
 }
@@ -83,6 +86,27 @@ export const InteractiveSatelliteMap: React.FC<Props> = ({
   const [toolMode, setToolMode] = useState<'draw' | 'pan'>(drawEnabled ? 'draw' : 'pan');
   const [dragState, setDragState] = useState<{ kind: 'pan'; startX: number; startY: number; originWorld: { x: number; y: number } } | { kind: 'vertex'; index: number } | null>(null);
   const [tileErrors, setTileErrors] = useState(0);
+  const [headingDeg, setHeadingDeg] = useState<number | null>(null);
+
+  // Live phone compass heading (N/NE/E/SE/S/SW/W/NW)
+  useEffect(() => {
+    const onOrient = (ev: DeviceOrientationEvent) => {
+      const webkit = (ev as unknown as { webkitCompassHeading?: number }).webkitCompassHeading;
+      if (typeof webkit === 'number' && Number.isFinite(webkit)) {
+        setHeadingDeg(Math.round(webkit));
+      } else if (typeof ev.alpha === 'number' && Number.isFinite(ev.alpha)) {
+        setHeadingDeg(Math.round((360 - ev.alpha) % 360));
+      }
+    };
+    window.addEventListener('deviceorientation', onOrient);
+    return () => window.removeEventListener('deviceorientation', onOrient);
+  }, []);
+
+  // Bearing of latest edge / walk segment as fallback direction indicator
+  const latestBearing = points.length >= 2 ? computeBearing(points[points.length - 2], points[points.length - 1]) : null;
+  const activeCompassDeg = headingDeg ?? latestBearing?.deg ?? 0;
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  const activeCompassLabel = headingDeg !== null ? dirs[Math.round(headingDeg / 45) % 8] : latestBearing?.label || 'N';
   // True mobile 2-finger pinch-zoom & single-finger pan refs
   const pinchRef = useRef<{ dist: number; startZoom: number; midX: number; midY: number; originWorld: { x: number; y: number } } | null>(null);
   const touchPanRef = useRef<{ x: number; y: number; originWorld: { x: number; y: number }; moved: boolean } | null>(null);
@@ -366,16 +390,34 @@ export const InteractiveSatelliteMap: React.FC<Props> = ({
           </div>
         )}
         <button
+          type="button"
           onClick={() => {
             setTileErrors(0);
-            const order: MapLayerKind[] = ['google_hybrid', 'google_sat', 'esri_sat', 'osm'];
+            const order: MapLayerKind[] = ['google_hybrid', 'google_sat', 'google_terrain', 'opentopo', 'esri_sat', 'osm'];
             setLayer(order[(order.indexOf(layer) + 1) % order.length]);
           }}
-          className="inline-flex items-center gap-1 rounded-xl bg-white/95 hover:bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#0A2F1F] shadow-md border border-[#DCE4DC]"
+          className="inline-flex items-center gap-1 rounded-xl bg-white/95 hover:bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#0A2F1F] shadow-md border border-[#DCE4DC] cursor-pointer"
         >
           <Layers className="h-3.5 w-3.5 text-[#059669]" />
-          {layer === 'google_hybrid' ? 'Google Hybrid' : layer === 'google_sat' ? 'Google Satellite' : layer === 'esri_sat' ? 'Esri Satellite' : 'Normal Map'}
+          {layer === 'google_hybrid'
+            ? 'Google Hybrid'
+            : layer === 'google_sat'
+              ? 'Google Satellite'
+              : layer === 'google_terrain'
+                ? 'Terrain View'
+                : layer === 'opentopo'
+                  ? 'Topo Contours'
+                  : layer === 'esri_sat'
+                    ? 'Esri Satellite'
+                    : 'Normal Map'}
         </button>
+        <div className="inline-flex items-center gap-1 rounded-xl bg-[#0A2F1F]/90 text-[#FDE68A] px-2.5 py-1.5 text-[11px] font-extrabold shadow-md border border-white/15 tabular-nums">
+          <Compass
+            className="h-3.5 w-3.5 text-[#34D399] transition-transform"
+            style={{ transform: `rotate(${activeCompassDeg}deg)` }}
+          />
+          {activeCompassLabel} {Math.round(activeCompassDeg)}°
+        </div>
       </div>
 
       {/* Right Zoom & Center Controls (Big thumb-friendly mobile targets) */}
