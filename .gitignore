@@ -52,4 +52,5 @@ backend/integrations/FruitNeRF-main/FruitNeRF-main/images/
 # Android APK build artifacts & debug keystore
 android-app/build/
 android-app/debug.keystore
+*.idsig
 
