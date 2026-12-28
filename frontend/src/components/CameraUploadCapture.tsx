@@ -130,27 +130,37 @@ export const CameraUploadCapture: React.FC<CameraUploadCaptureProps> = ({
 
       {cameraActive ? (
         <div className="relative rounded-xl overflow-hidden bg-black border border-[#C9C2B2]">
-          <video ref={videoRef} autoPlay playsInline muted className={`w-full ${heightClass} object-cover`} />
-          <div className="absolute bottom-3 inset-x-3 flex items-center justify-center gap-2">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className={`w-full ${heightClass} object-cover ${facing === 'user' ? 'scale-x-[-1]' : ''}`}
+          />
+          <div className="absolute top-2.5 right-2.5 rounded-full bg-black/60 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white">
+            {facing === 'environment' ? '📷 Back Camera' : '🤳 Front Camera'}
+          </div>
+          <div className="absolute bottom-3 inset-x-3 flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={handleShutter}
-              className="rounded-full bg-[#D97706] hover:bg-[#B45309] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg"
+              className="rounded-full bg-[#D97706] hover:bg-[#B45309] px-5 py-2.5 text-xs font-extrabold text-white shadow-lg cursor-pointer"
             >
               {captureLabel}
             </button>
             <button
               type="button"
               onClick={flipCamera}
-              className="rounded-full bg-white/20 hover:bg-white/30 backdrop-blur p-2.5 text-white shadow"
-              title="Flip camera"
+              className="inline-flex items-center gap-1 rounded-full bg-white/90 hover:bg-white px-3.5 py-2.5 text-[11px] font-extrabold text-[#0A2F1F] shadow cursor-pointer"
+              title="Switch Front / Back Camera"
             >
-              <RefreshCw className="h-4 w-4" />
+              <RefreshCw className="h-3.5 w-3.5" />
+              {facing === 'environment' ? 'Front Cam' : 'Back Cam'}
             </button>
             <button
               type="button"
               onClick={stopCamera}
-              className="rounded-full bg-[#B91C1C] p-2.5 text-white shadow-lg"
+              className="rounded-full bg-[#B91C1C] p-2.5 text-white shadow-lg cursor-pointer"
               title="Close camera"
             >
               <StopCircle className="h-4 w-4" />
@@ -165,21 +175,28 @@ export const CameraUploadCapture: React.FC<CameraUploadCaptureProps> = ({
             placeholder || (
               <div className="mx-auto py-8 flex flex-col items-center justify-center text-[#5B6B60] mb-2">
                 <Camera className="h-8 w-8 text-[#14532D] mb-1.5" />
-                <span className="text-xs font-semibold">Open live camera or upload a photo</span>
+                <span className="text-xs font-semibold">Open Front/Back live camera or upload a photo</span>
               </div>
             )
           )}
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
-              onClick={() => startCamera()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] px-4 py-2 text-xs font-bold text-white shadow"
+              onClick={() => startCamera('environment')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] px-3.5 py-2 text-xs font-bold text-white shadow cursor-pointer"
             >
-              <Camera className="h-4 w-4" /> Live Camera
+              <Camera className="h-4 w-4" /> Back Camera
             </button>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#14532D] hover:bg-[#1E6B3E] px-4 py-2 text-xs font-bold text-white shadow">
+            <button
+              type="button"
+              onClick={() => startCamera('user')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] px-3.5 py-2 text-xs font-bold text-white shadow cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Front Camera
+            </button>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#14532D] hover:bg-[#1E6B3E] px-3.5 py-2 text-xs font-bold text-white shadow">
               <Upload className="h-4 w-4" /> Upload Photo
-              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleFile} />
+              <input type="file" accept="image/*" className="hidden" onChange={handleFile} />
             </label>
           </div>
         </div>

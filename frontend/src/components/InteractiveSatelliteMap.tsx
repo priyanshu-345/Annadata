@@ -83,6 +83,9 @@ export const InteractiveSatelliteMap: React.FC<Props> = ({
   const [toolMode, setToolMode] = useState<'draw' | 'pan'>(drawEnabled ? 'draw' : 'pan');
   const [dragState, setDragState] = useState<{ kind: 'pan'; startX: number; startY: number; originWorld: { x: number; y: number } } | { kind: 'vertex'; index: number } | null>(null);
   const [tileErrors, setTileErrors] = useState(0);
+  // True mobile 2-finger pinch-zoom & single-finger pan refs
+  const pinchRef = useRef<{ dist: number; startZoom: number; midX: number; midY: number; originWorld: { x: number; y: number } } | null>(null);
+  const touchPanRef = useRef<{ x: number; y: number; originWorld: { x: number; y: number }; moved: boolean } | null>(null);
 
   const viewW = containerRef.current?.clientWidth || 780;
   const viewH = height;
@@ -159,6 +162,58 @@ export const InteractiveSatelliteMap: React.FC<Props> = ({
     if (next !== zoom) onZoomChange(next);
   };
 
+  // Native multi-touch handlers for Android/iOS Chrome & WebView APK!
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2) {
+      const t0 = e.touches[0];
+      const t1 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      pinchRef.current = {
+        dist: Math.max(1, dist),
+        startZoom: zoom,
+        midX: (t0.clientX + t1.clientX) / 2,
+        midY: (t0.clientY + t1.clientY) / 2,
+        originWorld: centerWorld,
+      };
+      touchPanRef.current = null;
+    } else if (e.touches.length === 1 && toolMode === 'pan') {
+      const t0 = e.touches[0];
+      touchPanRef.current = { x: t0.clientX, y: t0.clientY, originWorld: centerWorld, moved: false };
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length === 2 && pinchRef.current) {
+      const t0 = e.touches[0];
+      const t1 = e.touches[1];
+      const curDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const scale = curDist / pinchRef.current.dist;
+      // Smooth zoom steps from pinch gesture
+      const zoomDelta = Math.round(Math.log2(Math.max(0.25, Math.min(4, scale))));
+      const nextZoom = Math.max(12, Math.min(20, pinchRef.current.startZoom + zoomDelta));
+      if (nextZoom !== zoom) onZoomChange(nextZoom);
+      // Allow sliding with 2 fingers simultaneously
+      const curMidX = (t0.clientX + t1.clientX) / 2;
+      const curMidY = (t0.clientY + t1.clientY) / 2;
+      const dx = curMidX - pinchRef.current.midX;
+      const dy = curMidY - pinchRef.current.midY;
+      if (Math.hypot(dx, dy) > 8 && nextZoom === pinchRef.current.startZoom) {
+        onCenterChange(worldPxToLatLng(pinchRef.current.originWorld.x - dx, pinchRef.current.originWorld.y - dy, zoom));
+      }
+    } else if (e.touches.length === 1 && touchPanRef.current && toolMode === 'pan') {
+      const t0 = e.touches[0];
+      const dx = t0.clientX - touchPanRef.current.x;
+      const dy = t0.clientY - touchPanRef.current.y;
+      if (Math.hypot(dx, dy) > 4) touchPanRef.current.moved = true;
+      onCenterChange(worldPxToLatLng(touchPanRef.current.originWorld.x - dx, touchPanRef.current.originWorld.y - dy, zoom));
+    }
+  };
+
+  const handleTouchEnd = () => {
+    pinchRef.current = null;
+    touchPanRef.current = null;
+  };
+
   return (
     <div
       ref={containerRef}
@@ -166,7 +221,12 @@ export const InteractiveSatelliteMap: React.FC<Props> = ({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      style={{ height }}
+      onPointerCancel={handlePointerUp}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      style={{ height, touchAction: 'none' }}
       className={`relative w-full overflow-hidden rounded-2xl border border-[#C7D3C7] bg-[#163020] select-none shadow-lg ${
         toolMode === 'pan' ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
       }`}
@@ -318,18 +378,18 @@ export const InteractiveSatelliteMap: React.FC<Props> = ({
         </button>
       </div>
 
-      {/* Right Zoom & Center Controls */}
-      <div className="absolute right-3 top-3 z-20 flex flex-col gap-1.5" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
-        <button onClick={() => onZoomChange(Math.min(20, zoom + 1))} className="h-8 w-8 rounded-lg bg-white/95 shadow-md flex items-center justify-center text-[#0A2F1F] hover:bg-white" aria-label="Zoom in"><Plus className="h-4 w-4" /></button>
-        <button onClick={() => onZoomChange(Math.max(12, zoom - 1))} className="h-8 w-8 rounded-lg bg-white/95 shadow-md flex items-center justify-center text-[#0A2F1F] hover:bg-white" aria-label="Zoom out"><Minus className="h-4 w-4" /></button>
+      {/* Right Zoom & Center Controls (Big thumb-friendly mobile targets) */}
+      <div className="absolute right-2.5 top-2.5 z-20 flex flex-col gap-2" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+        <button type="button" onClick={() => onZoomChange(Math.min(20, zoom + 1))} className="h-10 w-10 rounded-xl bg-white/95 shadow-lg flex items-center justify-center text-[#0A2F1F] hover:bg-white active:scale-95" aria-label="Zoom in"><Plus className="h-5 w-5" /></button>
+        <button type="button" onClick={() => onZoomChange(Math.max(12, zoom - 1))} className="h-10 w-10 rounded-xl bg-white/95 shadow-lg flex items-center justify-center text-[#0A2F1F] hover:bg-white active:scale-95" aria-label="Zoom out"><Minus className="h-5 w-5" /></button>
         {onSelectCenter && (
-          <button onClick={onSelectCenter} className="h-8 w-8 rounded-lg bg-[#059669] text-white shadow-md flex items-center justify-center hover:bg-[#047857]" aria-label="Center on my GPS"><Crosshair className="h-4 w-4" /></button>
+          <button type="button" onClick={onSelectCenter} className="h-10 w-10 rounded-xl bg-[#059669] text-white shadow-lg flex items-center justify-center hover:bg-[#047857] active:scale-95" aria-label="Center on my GPS"><Crosshair className="h-5 w-5" /></button>
         )}
       </div>
 
       {/* Bottom coordinate status */}
-      <div className="pointer-events-none absolute left-3 bottom-2.5 z-20 rounded-lg bg-black/65 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white tabular-nums">
-        Z{zoom} · {center.lat.toFixed(5)}, {center.lng.toFixed(5)} · {toolMode === 'draw' ? 'Click satellite map to add corners · Drag circles to adjust' : 'Drag map to pan'}
+      <div className="pointer-events-none absolute left-2.5 right-2.5 bottom-2 z-20 rounded-lg bg-black/70 backdrop-blur px-2.5 py-1 text-[10px] font-bold text-white tabular-nums truncate">
+        Z{zoom} · {center.lat.toFixed(5)}, {center.lng.toFixed(5)} · {toolMode === 'draw' ? 'Tap to pin corners · 2-finger pinch/drag to zoom & pan' : 'Drag with 1 finger to pan · 2-finger pinch to zoom'}
       </div>
     </div>
   );

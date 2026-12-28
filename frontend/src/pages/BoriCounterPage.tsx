@@ -59,6 +59,7 @@ export const BoriCounterPage: React.FC = () => {
   const [bagWeightKg, setBagWeightKg] = useState<number>(50);
   const [ratePerQ, setRatePerQ] = useState<number>(2480);
   const [cameraActive, setCameraActive] = useState(false);
+  const [camFacing, setCamFacing] = useState<'environment' | 'user'>('environment');
   const [liveScanOn, setLiveScanOn] = useState(true);
   const [sweepMode, setSweepMode] = useState<'horizontal' | 'vertical'>('horizontal');
   const [sweepTotal, setSweepTotal] = useState<number>(0);
@@ -348,17 +349,22 @@ export const BoriCounterPage: React.FC = () => {
     }
   }, [cameraActive]);
 
-  const startCamera = async () => {
+  const startCamera = async (mode: 'environment' | 'user' = camFacing) => {
     setCameraError(null);
     setBoxes([]);
     resetSweepCounter();
     setUseSweepTotal(true);
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: { ideal: mode }, width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
       streamRef.current = stream;
+      setCamFacing(mode);
       setCameraActive(true);
     } catch {
       setCameraError('Camera access blocked or unavailable. Upload a bori stack photo or run the OpenCV Demo Stack.');
@@ -578,14 +584,28 @@ export const BoriCounterPage: React.FC = () => {
           right={
             <div className="flex flex-wrap gap-2">
               {!cameraActive ? (
-                <button
-                  onClick={startCamera}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] hover:bg-[#1E6B3E] px-3 py-1.5 text-xs font-bold text-white"
-                >
-                  <Camera className="h-3.5 w-3.5" /> Live Camera Scan
-                </button>
+                <>
+                  <button
+                    onClick={() => startCamera('environment')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] hover:bg-[#1E6B3E] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                  >
+                    <Camera className="h-3.5 w-3.5" /> Back Cam
+                  </button>
+                  <button
+                    onClick={() => startCamera('user')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                  >
+                    <Camera className="h-3.5 w-3.5" /> Front Cam
+                  </button>
+                </>
               ) : (
                 <>
+                  <button
+                    onClick={() => startCamera(camFacing === 'environment' ? 'user' : 'environment')}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-[#DCE4DC] px-3 py-1.5 text-xs font-bold text-[#0A2F1F] cursor-pointer"
+                  >
+                    Flip: {camFacing === 'environment' ? 'Front' : 'Back'}
+                  </button>
                   <button
                     onClick={() => setLiveScanOn(!liveScanOn)}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white ${
@@ -605,7 +625,7 @@ export const BoriCounterPage: React.FC = () => {
               )}
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DDD7C8] bg-white hover:border-[#14532D] px-3 py-1.5 text-xs font-bold text-[#14231B]">
                 <Upload className="h-3.5 w-3.5" /> Upload Photo
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleUpload} />
+                <input type="file" accept="image/*" className="hidden" onChange={handleUpload} />
               </label>
               <button
                 onClick={runLiveDemoThroughOpenCv}

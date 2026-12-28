@@ -1,0 +1,193 @@
+"""
+Multilingual Gemini-Powered AI Voice Assistant Backend.
+  - POST /api/assistant/ask
+  - GET  /api/assistant/status
+
+Reads GEMINI_API_KEY from backend/.env (never hardcoded!).
+When GEMINI_API_KEY is configured, calls official Google Gemini REST API
+(gemini-2.0-flash) with grounded Digital Twin context & strict agricultural safety rules
+(never invent pesticide brands/doses — recommend local KVK verification).
+When GEMINI_API_KEY is missing or unreachable, responds cleanly with a rich
+multilingual agricultural knowledgebase fallback (`engine: "multilingual-local-kb"`).
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Dict, Optional
+
+import httpx
+from dotenv import load_dotenv
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+ENV_PATH = Path(__file__).resolve().parent / ".env"
+if ENV_PATH.is_file():
+    load_dotenv(ENV_PATH, override=False)
+
+router = APIRouter(prefix="/api/assistant", tags=["AI Voice Assistant (Gemini Multilingual)"])
+
+LANG_NAMES: Dict[str, str] = {
+    "en": "English",
+    "hi": "Hindi (Devanagari script, simple farmer-friendly Hindi)",
+    "pa": "Punjabi (Gurmukhi script, simple farmer-friendly Punjabi)",
+    "mr": "Marathi (Devanagari script, simple farmer-friendly Marathi)",
+    "bho": "Bhojpuri (Devanagari script, warm simple Bhojpuri)",
+    "gu": "Gujarati (Gujarati script)",
+    "bn": "Bengali (Bengali script)",
+    "ta": "Tamil (Tamil script)",
+    "te": "Telugu (Telugu script)",
+    "kn": "Kannada (Kannada script)",
+    "ml": "Malayalam (Malayalam script)",
+    "or": "Odia (Odia script)",
+    "ur": "Urdu (Urdu script)",
+}
+
+
+def _get_gemini_key() -> str:
+    raw = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if "your_" in raw.lower():
+        return ""
+    return raw
+
+
+class AssistantAskRequest(BaseModel):
+    question: str
+    language: str = "hi"
+    farm_name: str = ""
+    crop: str = ""
+    soil_texture: str = ""
+    soil_ph: Optional[float] = None
+    soil_moisture: Optional[float] = None
+    nitrogen: Optional[float] = None
+    area_acres: Optional[float] = None
+    district: str = ""
+
+
+def _local_multilingual_reply(req: AssistantAskRequest) -> Dict[str, str]:
+    q = req.question.lower()
+    lang = req.language if req.language in LANG_NAMES else "en"
+    crop = req.crop or "Wheat"
+    soil = req.soil_texture or "Loamy"
+    n_val = f"{req.nitrogen:.0f}" if req.nitrogen is not None else "—"
+    m_val = f"{req.soil_moisture:.0f}%" if req.soil_moisture is not None else "—"
+
+    is_disease = any(k in q for k in ["peele", "yellow", "disease", "rog", "blight", "rust", "patte", "spot", "रोग", "पत्ती", "पीले", "बीमारी"])
+    is_mandi = any(k in q for k in ["mandi", "rate", "price", "bhav", "msp", "sell", "मंडी", "भाव", "दाम", "कीमत"])
+    is_water = any(k in q for k in ["water", "paani", "sinchai", "irrigation", "drip", "पानी", "सिंचाई"])
+    is_soil = any(k in q for k in ["soil", "mitti", "npk", "urea", "dap", "khad", "मिट्टी", "खाद", "यूरिया"])
+    is_scheme = any(k in q for k in ["kcc", "pm-kisan", "pmkisan", "loan", "bima", "pmfby", "scheme", "yojana", "लोन", "बीमा", "योजना"])
+
+    if is_disease:
+        if lang == "hi":
+            txt = f"{crop} की पत्तियों पर पीलापन या धब्बे नाइट्रोजन की कमी (मिट्टी N: {n_val} kg/ha), अधिक नमी या फफूँद/रतुआ रोग से हो सकते हैं। पहले दिन की रोशनी में 'Crop Doctor AI' में पत्ती की फोटो स्कैन करें। कोई भी रासायनिक दवा डालने से पहले नज़दीकी KVK/कृषि विशेषज्ञ से पुष्टि ज़रूर करें।"
+        elif lang == "pa":
+            txt = f"{crop} ਦੇ ਪੱਤੇ ਪੀਲੇ ਜਾਂ ਦਾਗ਼ੀ ਹੋਣ ਦੇ ਕਾਰਨ ਨਾਈਟ੍ਰੋਜਨ ਦੀ ਘਾਟ (N: {n_val}), ਵੱਧ ਨਮੀ ਜਾਂ ਉੱਲੀ ਰੋਗ ਹੋ ਸਕਦੇ ਹਨ। 'Crop Doctor AI' ਨਾਲ ਦਿਨ ਦੀ ਰੋਸ਼ਨੀ ਵਿੱਚ ਪੱਤੇ ਦੀ ਫੋਟੋ ਸਕੈਨ ਕਰੋ ਅਤੇ ਛਿੜਕਾਅ ਤੋਂ ਪਹਿਲਾਂ KVK ਮਾਹਿਰ ਤੋਂ ਪੁਸ਼ਟੀ ਕਰੋ।"
+        elif lang == "mr":
+            txt = f"{crop} पिकाची पाने पिवळी पडण्याची कारणे नत्राची कमतरता (N: {n_val}), जास्त ओलावा किंवा बुरशीजन्य रोग असू शकतात. 'Crop Doctor AI' मध्ये दिवसाच्या प्रकाशात पानाचा फोटो स्कॅन करा व कोणतीही फवारणी करण्यापूर्वी KVK तज्ज्ञांचा सल्ला घ्या."
+        elif lang == "bho":
+            txt = f"{crop} के पतई पीयर भइल भा दाग लागल नाइट्रोजन के कमी (N: {n_val}), बेसी नमी भा फफूंद रोग से हो सकेला। पहिले 'Crop Doctor AI' में पतई के फोटो स्कैन करीं आ दवाई डाले से पहिले KVK विशेषज्ञ से सलाह लीं।"
+        else:
+            txt = f"Yellowing or spots on {crop} leaves may indicate Nitrogen deficiency (soil N: {n_val} kg/ha), excess moisture, or fungal/bacterial blight. Scan a clear daylight leaf photo in Crop Doctor AI and confirm with your local KVK agronomist before applying any chemical spray."
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "ICAR / KVK Safe Guidance (Add GEMINI_API_KEY in backend/.env for live Gemini AI)"}
+
+    if is_mandi:
+        if lang == "hi":
+            txt = f"{crop} बेचने से पहले 'Mandi Prices' पेज पर e-NAM भाव, MSP और भाड़ा काटकर शुद्ध मुनाफ़ा (Net Profit) जरूर तुलना करें। FPO थोक बिक्री या सीधे वेंडर से बेहतर भाव मिल सकता है।"
+        elif lang == "pa":
+            txt = f"{crop} ਵੇਚਣ ਤੋਂ ਪਹਿਲਾਂ 'Mandi Prices' ਪੰਨੇ 'ਤੇ e-NAM ਭਾਅ, MSP ਅਤੇ ਕਿਰਾਇਆ ਕੱਟ ਕੇ ਅਸਲ ਮੁਨਾਫ਼ੇ ਦੀ ਤੁਲਨਾ ਜ਼ਰੂਰ ਕਰੋ।"
+        elif lang == "mr":
+            txt = f"{crop} विकण्यापूर्वी 'Mandi Prices' मध्ये e-NAM दर, MSP आणि वाहतूक खर्च वजा करून निव्वळ नफ्याची तुलना नक्की करा."
+        elif lang == "bho":
+            txt = f"{crop} बेचे से पहिले 'Mandi Prices' पन्ना पर e-NAM भाव, MSP आ भाड़ा काट के असली मुनाफ़ा के मिलान ज़रूर करीं।"
+        else:
+            txt = f"Before selling {crop}, open Mandi Prices to compare MSP, e-NAM rates, transport cost, and net profit across buyers. Also check Live Vendor Connect for direct buyer quotes."
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "AGMARKNET / Profit Optimizer Reference"}
+
+    if is_water:
+        if lang == "hi":
+            txt = f"आपकी {soil} मिट्टी में अभी नमी {m_val} है। अगले 3 दिन का बारिश पूर्वानुमान 'Weather Intelligence' में देखें — अगर बारिश न हो तो सुबह 6–9 बजे हल्की सिंचाई सबसे अच्छी रहती है। ड्रिप सिंचाई से 40% तक पानी बचता है।"
+        elif lang == "bho":
+            txt = f"राउर {soil} माटी में अभी नमी {m_val} बा। पहिले 'Weather Intelligence' में बारिश के हाल देखीं — बारिश ना होखे त सबेरे 6–9 बजे सिंचाई सबसे बढ़िया रहेला।"
+        else:
+            txt = f"Current soil moisture ({soil}) is {m_val}. Check the 72h rain forecast in Weather Intelligence first — irrigating during 6–9 AM minimizes evaporation loss."
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "FAO-56 ET0 / Smart Irrigation"}
+
+    if is_soil or is_scheme:
+        if lang == "hi":
+            txt = "सही खाद मात्रा के लिए पहले 'Soil Health Check' में NPK और pH रिपोर्ट जाँचें। PM-KISAN, KCC लोन और फसल बीमा (PMFBY) की ताज़ा जानकारी के लिए nsp/pmkisan.gov.in या किसान कॉल सेंटर 1800-180-1551 पर संपर्क करें।"
+        else:
+            txt = "Check your Soil Health Card NPK & pH inside Soil Intelligence before applying fertilizers. For PM-KISAN, KCC, or PMFBY details, visit official portals or call Kisan Call Centre 1800-180-1551."
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "Soil Health Card / Kisan Call Centre 1800-180-1551"}
+
+    if lang == "hi":
+        txt = f"नमस्ते किसान भाई! आपका सवाल मिल गया: \"{req.question}\"। अभी आपकी फसल {crop} ({soil} मिट्टी, नमी {m_val}) जुड़ी है। आप रोग, मंडी भाव, खाद, सिंचाई, मौसम या सरकारी योजना के बारे में पूछ सकते हैं। (पूरी लाइव Gemini AI क्षमता के लिए backend/.env में GEMINI_API_KEY जोड़ें।)"
+    elif lang == "pa":
+        txt = f"ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਕਿਸਾਨ ਭਾਈ! ਤੁਹਾਡਾ ਸਵਾਲ ਮਿਲਿਆ: \"{req.question}\"। ਤੁਹਾਡੀ ਫ਼ਸਲ {crop} ({soil} ਮਿੱਟੀ) ਨਾਲ ਜੁੜਿਆ ਸਵਾਲ ਪੁੱਛੋ — ਰੋਗ, ਮੰਡੀ ਭਾਅ, ਸਿੰਚਾਈ ਜਾਂ ਮੌਸਮ।"
+    elif lang == "mr":
+        txt = f"नमस्कार शेतकरी मित्रांनो! तुमचा प्रश्न मिळाला: \"{req.question}\". पीक ({crop}), रोग, बाजारभाव, खते किंवा हवामानाबद्दल विचारा."
+    elif lang == "bho":
+        txt = f"प्रणाम किसान भाई! राउर सवाल मिल गइल: \"{req.question}\"। रउआ रोग, मंडी भाव, खाद, सिंचाई भा मौसम के बारे में पूछ सकेनीं।"
+    else:
+        txt = f"Received your question: \"{req.question}\". Connected to {crop} ({soil} soil, moisture {m_val}). Ask about leaf diseases, mandi prices, irrigation, soil NPK, weather, or schemes! (Add GEMINI_API_KEY to backend/.env for full live Gemini AI answers.)"
+    return {"answer": txt, "engine": "multilingual-local-kb", "cite": "Annadata Multilingual Engine"}
+
+
+@router.get("/status")
+def assistant_status():
+    has_key = bool(_get_gemini_key())
+    return {
+        "geminiConfigured": has_key,
+        "model": "gemini-2.0-flash" if has_key else "multilingual-local-kb",
+        "supportedLanguages": list(LANG_NAMES.keys()),
+    }
+
+
+@router.post("/ask")
+async def assistant_ask(req: AssistantAskRequest):
+    question = req.question.strip()
+    if not question:
+        return {"answer": "Please ask a farming question.", "engine": "validation", "cite": ""}
+
+    api_key = _get_gemini_key()
+    lang_label = LANG_NAMES.get(req.language, "English")
+
+    if api_key:
+        system_prompt = (
+            f"You are Annadata AI, an expert, empathetic Indian agricultural advisor. "
+            f"Reply STRICTLY in {lang_label}. Keep the answer clear, practical, concise (3–6 short bullet points or sentences) "
+            f"so a farmer can easily listen to it via Text-to-Speech. "
+            f"SAFETY RULE: Never invent pesticide brand names or unverified chemical dosages; recommend verifying chemicals with the local KVK / agriculture officer. "
+            f"Farmer plot context: Farm={req.farm_name or 'N/A'}, Crop={req.crop or 'N/A'}, "
+            f"Soil={req.soil_texture or 'N/A'}, pH={req.soil_ph}, N={req.nitrogen}, Moisture={req.soil_moisture}%, "
+            f"Area={req.area_acres} acres, District={req.district or 'India'}."
+        )
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+        payload = {
+            "system_instruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"role": "user", "parts": [{"text": question}]}],
+            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 420},
+        }
+        try:
+            async with httpx.AsyncClient(timeout=18.0) as client:
+                r = await client.post(url, json=payload)
+            if r.status_code == 200:
+                data = r.json()
+                text = (
+                    data.get("candidates", [{}])[0]
+                    .get("content", {})
+                    .get("parts", [{}])[0]
+                    .get("text", "")
+                    .strip()
+                )
+                if text:
+                    return {
+                        "answer": text,
+                        "engine": "gemini-2.0-flash",
+                        "cite": f"Google Gemini AI · {req.language.upper()} · Farm Context",
+                    }
+        except Exception:
+            pass
+
+    return _local_multilingual_reply(req)

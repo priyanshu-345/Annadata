@@ -359,6 +359,7 @@ export const View3dPortalPage: React.FC = () => {
   const camCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const camStreamRef = useRef<MediaStream | null>(null);
   const [camActive, setCamActive] = useState(false);
+  const [camFacing3d, setCamFacing3d] = useState<'environment' | 'user'>('environment');
   const [camBusy, setCamBusy] = useState(false);
   const [camResult, setCamResult] = useState<{
     isLeaf: boolean;
@@ -395,11 +396,16 @@ export const View3dPortalPage: React.FC = () => {
     return () => window.clearInterval(id);
   }, [tab, spreadPlaying]);
 
-  const startDiseaseCam = async () => {
+  const startDiseaseCam = async (mode: 'environment' | 'user' = camFacing3d) => {
     setCamErr(null);
+    if (camStreamRef.current) {
+      camStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      camStreamRef.current = null;
+    }
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: mode } }, audio: false });
       camStreamRef.current = s;
+      setCamFacing3d(mode);
       setCamActive(true);
     } catch {
       setCamErr('Camera permission blocked or unavailable.');
@@ -1315,13 +1321,23 @@ export const View3dPortalPage: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <span className="font-extrabold text-[#0A2F1F]">Scan Leaf: Bacteria &amp; Pests</span>
                       {!camActive ? (
-                        <button onClick={startDiseaseCam} className="inline-flex items-center gap-1 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white px-2.5 py-1 text-[10px] font-bold">
-                          <Camera className="h-3 w-3" /> Open Cam
-                        </button>
+                        <div className="flex gap-1">
+                          <button onClick={() => startDiseaseCam('environment')} className="inline-flex items-center gap-1 rounded-lg bg-[#D97706] hover:bg-[#B45309] text-white px-2 py-1 text-[10px] font-bold cursor-pointer">
+                            <Camera className="h-3 w-3" /> Back
+                          </button>
+                          <button onClick={() => startDiseaseCam('user')} className="inline-flex items-center gap-1 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white px-2 py-1 text-[10px] font-bold cursor-pointer">
+                            <Camera className="h-3 w-3" /> Front
+                          </button>
+                        </div>
                       ) : (
-                        <button onClick={stopDiseaseCam} className="inline-flex items-center gap-1 rounded-lg bg-[#B91C1C] text-white px-2 py-1 text-[10px] font-bold">
-                          <StopCircle className="h-3 w-3" /> Stop
-                        </button>
+                        <div className="flex gap-1">
+                          <button onClick={() => startDiseaseCam(camFacing3d === 'environment' ? 'user' : 'environment')} className="rounded-lg bg-white border border-[#DCE4DC] text-[#0A2F1F] px-2 py-1 text-[10px] font-bold cursor-pointer">
+                            {camFacing3d === 'environment' ? 'Front' : 'Back'}
+                          </button>
+                          <button onClick={stopDiseaseCam} className="inline-flex items-center gap-1 rounded-lg bg-[#B91C1C] text-white px-2 py-1 text-[10px] font-bold cursor-pointer">
+                            <StopCircle className="h-3 w-3" /> Stop
+                          </button>
+                        </div>
                       )}
                     </div>
                     {camErr && <div className="text-[10px] text-[#B91C1C] font-semibold">{camErr}</div>}

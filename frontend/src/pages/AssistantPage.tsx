@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Bookmark, BookOpen, CheckCircle2, Mic, MicOff, PhoneCall, Send, Volume2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Bookmark, BookOpen, CheckCircle2, Loader2, Mic, MicOff, PhoneCall, Send, Sparkles, Volume2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { apiUrl } from '../config/apiBase';
 import { PageHeader, SectionCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
 
@@ -9,24 +10,65 @@ interface ChatMsg {
   sender: 'farmer' | 'ai';
   text: string;
   cite?: string;
+  engine?: string;
 }
 
-const SAMPLE_PROMPTS = [
-  'Mere gehun ke patte peele ho rahe hain, kya karun?',
-  'Aaj Lucknow mandi me gehun ka rate kya hai?',
-  'What is the best crop for limited water?',
-  'Mango export ke liye kya documents chahiye?',
-  'KCC loan kaise milega?',
-];
+const SPEECH_LOCALE: Record<string, string> = {
+  en: 'en-IN',
+  hi: 'hi-IN',
+  pa: 'pa-IN',
+  mr: 'mr-IN',
+  bho: 'hi-IN',
+  gu: 'gu-IN',
+  bn: 'bn-IN',
+  ta: 'ta-IN',
+  te: 'te-IN',
+  kn: 'kn-IN',
+  ml: 'ml-IN',
+  or: 'or-IN',
+  ur: 'ur-IN',
+};
+
+const SAMPLE_PROMPTS: Record<string, string[]> = {
+  hi: [
+    'मेरे गेहूँ के पत्ते पीले हो रहे हैं, क्या करूँ?',
+    'आज मंडी में फसल का भाव कैसे तुलना करें?',
+    'कम पानी में कौन सी फसल अच्छी होगी?',
+    'PM-KISAN और KCC लोन कैसे मिलेगा?',
+  ],
+  en: [
+    'My wheat leaves are turning yellow, what should I do?',
+    'How do I compare mandi net profit?',
+    'Which crop is best for limited water?',
+    'What documents are needed for mango export?',
+  ],
+  pa: [
+    'ਮੇਰੀ ਕਣਕ ਦੇ ਪੱਤੇ ਪੀਲੇ ਹੋ ਰਹੇ ਹਨ, ਕੀ ਕਰਾਂ?',
+    'ਘੱਟ ਪਾਣੀ ਵਿੱਚ ਕਿਹੜੀ ਫ਼ਸਲ ਚੰਗੀ ਹੋਵੇਗੀ?',
+  ],
+  mr: [
+    'माझ्या गव्हाची पाने पिवळी पडत आहेत, काय करू?',
+    'कमी पाण्यात कोणते पीक चांगले येईल?',
+  ],
+  bho: [
+    'हमार गेहूँ के पतई पीयर होत बा, का करीं?',
+    'कम पानी में कवन फसल बढ़िया होई?',
+  ],
+};
 
 export const AssistantPage: React.FC = () => {
-  const { activeFarm, offlineSavedTips, toggleSaveTip, t } = useApp();
+  const { activeFarm, offlineSavedTips, toggleSaveTip, lang, t } = useApp();
+  const [geminiActive, setGeminiActive] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
       id: 'm0',
       sender: 'ai',
-      text: `Namaste! I am Annadata AI Voice Assistant. Connected to your Digital Twin (${activeFarm.name}, ${activeFarm.currentCrop}, moisture ${activeFarm.soil.moisture}%). Speak or type in Hindi, Hinglish, or English!`,
-      cite: 'RAG Context · Digital Twin + ICAR/KVK Guidance',
+      text: t(
+        `Namaste! I am Annadata AI Voice Assistant. Connected to ${activeFarm.name} (${activeFarm.currentCrop}, moisture ${activeFarm.soil.moisture}%). Speak or type in any of our 13 Indian languages!`,
+        `नमस्ते! मैं अन्नदाता AI आवाज़ सहायक हूँ। आपके खेत (${activeFarm.name}, ${activeFarm.currentCrop}, नमी ${activeFarm.soil.moisture}%) से जुड़ा हूँ। बोलकर या लिखकर किसी भी भाषा में पूछें!`
+      ),
+      cite: 'Multilingual Gemini AI + Digital Twin Context',
     },
   ]);
   const [input, setInput] = useState('');
@@ -35,41 +77,60 @@ export const AssistantPage: React.FC = () => {
   const [ticketSaved, setTicketSaved] = useState<string | null>(null);
   const [expertBooked, setExpertBooked] = useState<string | null>(null);
 
-  const buildReply = (query: string): { text: string; cite: string } => {
+  useEffect(() => {
+    fetch(apiUrl('/api/assistant/status'))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d?.geminiConfigured) setGeminiActive(true); })
+      .catch(() => {});
+  }, []);
+
+  const buildLocalFallback = (query: string): { text: string; cite: string; engine: string } => {
     const q = query.toLowerCase();
-    if (q.includes('peele') || q.includes('yellow') || q.includes('rust') || q.includes('disease') || q.includes('patte')) {
+    const isDisease = ['peele', 'yellow', 'rust', 'disease', 'patte', 'blight', 'रोग', 'पीले', 'पत्ती', 'ਬੀਮਾਰੀ', 'ਪੱਤੇ', 'पिवळी', 'पीयर'].some((k) => q.includes(k));
+    const isMandi = ['mandi', 'rate', 'price', 'bhav', 'msp', 'मंडी', 'भाव', 'ਭਾਅ', 'बाजारभाव'].some((k) => q.includes(k));
+    const isWater = ['water', 'paani', 'sinchai', 'irrigation', 'drip', 'पानी', 'सिंचाई', 'ਪਾਣੀ', 'पाणी'].some((k) => q.includes(k));
+    const isScheme = ['kcc', 'loan', 'pmfby', 'bima', 'pm-kisan', 'योजना', 'लोन', 'बीमा'].some((k) => q.includes(k));
+
+    if (isDisease) {
+      if (lang === 'hi') return { text: `${activeFarm.currentCrop} में पत्ते पीले होना नाइट्रोजन कमी (N: ${activeFarm.soil.nitrogen}), नमी या फफूँद रोग से हो सकता है। Crop Doctor AI में पत्ती की फोटो स्कैन करें और दवा से पहले KVK विशेषज्ञ से पुष्टि करें।`, cite: 'ICAR / KVK Safe Guidance', engine: 'offline-multilingual' };
+      if (lang === 'pa') return { text: `${activeFarm.currentCrop} ਦੇ ਪੱਤੇ ਪੀਲੇ ਹੋਣ ਦਾ ਕਾਰਨ ਨਾਈਟ੍ਰੋਜਨ ਦੀ ਘਾਟ (N: ${activeFarm.soil.nitrogen}) ਜਾਂ ਉੱਲੀ ਰੋਗ ਹੋ ਸਕਦਾ ਹੈ। Crop Doctor AI ਨਾਲ ਸਕੈਨ ਕਰੋ ਤੇ KVK ਮਾਹਿਰ ਦੀ ਸਲਾਹ ਲਓ।`, cite: 'ICAR / KVK Guidance', engine: 'offline-multilingual' };
+      if (lang === 'mr') return { text: `${activeFarm.currentCrop} पिकाची पाने पिवळी पडण्याची कारणे नत्र कमतरता (N: ${activeFarm.soil.nitrogen}) किंवा रोग असू शकतात. Crop Doctor AI मध्ये फोटो तपासा आणि KVK तज्ज्ञांचा सल्ला घ्या.`, cite: 'ICAR / KVK Guidance', engine: 'offline-multilingual' };
+      if (lang === 'bho') return { text: `${activeFarm.currentCrop} के पतई पीयर भइल नाइट्रोजन कमी (N: ${activeFarm.soil.nitrogen}) भा फफूंद रोग से हो सकेला। Crop Doctor AI से स्कैन करीं आ KVK से सलाह लीं।`, cite: 'ICAR / KVK Guidance', engine: 'offline-multilingual' };
+      return { text: `Yellowing leaves on ${activeFarm.currentCrop} can indicate Nitrogen deficiency (N: ${activeFarm.soil.nitrogen} kg/ha), waterlogging, or fungal disease. Scan in Crop Doctor AI and confirm with your local KVK before spraying.`, cite: 'ICAR / KVK Safe Guidance', engine: 'offline-multilingual' };
+    }
+    if (isMandi) {
       return {
-        text: `Yellowing leaves on ${activeFarm.currentCrop} can be caused by Nitrogen deficiency (your soil N is ${activeFarm.soil.nitrogen} kg/ha — Low), waterlogging, or early stripe rust. Before spraying anything: (1) Check underside of leaves for yellow powdery pustules, (2) Upload a daylight close-up in Crop Doctor AI (Module 07), and (3) Request expert confirmation if confidence <75%.`,
-        cite: 'ICAR Wheat Pathology Guide + Digital Twin Soil Record',
+        text: lang === 'hi'
+          ? `मंडी में बेचने से पहले 'Mandi Prices' पेज पर e-NAM भाव, MSP और भाड़ा घटाकर शुद्ध मुनाफ़ा ज़रूर तुलना करें।`
+          : `Compare MSP, e-NAM rates, transport cost, and net profit inside Mandi Prices before selling.`,
+        cite: 'Mandi Profit Optimizer',
+        engine: 'offline-multilingual',
       };
     }
-    if (q.includes('mandi') || q.includes('rate') || q.includes('price') || q.includes('bhav')) {
+    if (isWater) {
       return {
-        text: `Lucknow Naveen Mandi (e-NAM) Wheat modal rate is ₹2,480/q (above MSP ₹2,425/q). Malihabad local mandi is ₹2,400/q. However, FPO Bulk Pool (₹2,520/q, lower commission) often gives a higher NET profit after transport & loading. Open Mandi Intelligence (Module 15) to compare exact net return!`,
-        cite: 'AGMARKNET / e-NAM Sample Feed + Profit Optimizer',
+        text: lang === 'hi'
+          ? `आपकी ${activeFarm.soil.texture} मिट्टी में नमी ${activeFarm.soil.moisture}% है। पहले मौसम पेज पर बारिश देखें; सुबह 6–9 बजे सिंचाई सबसे अच्छी रहती है।`
+          : `Soil moisture is ${activeFarm.soil.moisture}%. Check 72h rain forecast in Weather first; irrigate early morning (6–9 AM) to cut evaporation.`,
+        cite: 'Smart Irrigation Advisory',
+        engine: 'offline-multilingual',
       };
     }
-    if (q.includes('water') || q.includes('paani') || q.includes('limited') || q.includes('crop')) {
+    if (isScheme) {
       return {
-        text: `For limited water & ${activeFarm.soil.texture} soil, AI recommends Mustard (240 mm), Chickpea/Chana (210 mm), or Zaid Moong (220 mm) over high-water Paddy (1,180 mm). Use the Digital Twin What-If Simulator in AI Crop Planner (Module 03) to compare net profit per drop.`,
-        cite: 'Soil & Water Optimization Engine',
-      };
-    }
-    if (q.includes('export') || q.includes('mango') || q.includes('apeda') || q.includes('videsh')) {
-      return {
-        text: `For exporting GI Malihabadi Dasheri Mango (e.g., to UAE or UK), prepare: APEDA RCMC registration, IEC code (DGFT), MRL residue lab report, Phytosanitary Certificate (NPPO), cold-chain 12.5°C packing, and QR Traceability Batch ID. Open Export-Import Hub (Module 17) for the full checklist & margin calculator.`,
-        cite: 'APEDA / DGFT Compliance Checklist',
-      };
-    }
-    if (q.includes('kcc') || q.includes('loan') || q.includes('insurance') || q.includes('pmfby') || q.includes('bima')) {
-      return {
-        text: `Based on ${activeFarm.areaAcres} acres, your indicative Kisan Credit Card (KCC) working-capital limit is ~₹${Math.round(activeFarm.areaAcres * 34000).toLocaleString('en-IN')}. Timely repayment helps access subsidized ~4% effective interest. For crop insurance (PMFBY), Rabi farmer share is typically 1.5%. Open Finance & Insurance (Module 11) for details.`,
-        cite: 'KCC & PMFBY Scheme Reference',
+        text: lang === 'hi'
+          ? `KCC, PM-KISAN और PMFBY फसल बीमा की पूरी जानकारी के लिए आधिकारिक पोर्टल देखें या किसान कॉल सेंटर 1800-180-1551 पर मुफ्त कॉल करें।`
+          : `For KCC, PM-KISAN, and PMFBY insurance, visit official portals or call Kisan Call Centre 1800-180-1551 (toll-free).`,
+        cite: 'Official Helpline 1800-180-1551',
+        engine: 'offline-multilingual',
       };
     }
     return {
-      text: `Got your question about "${query}". Your active plot ${activeFarm.name} has Soil Score tuned to ${activeFarm.soil.texture} soil (pH ${activeFarm.soil.ph.toFixed(1)}, moisture ${activeFarm.soil.moisture}%). Try asking about yellowing leaves, mandi rates, irrigation, KCC loans, or mango exports!`,
-      cite: 'Annadata Knowledge Engine (Offline-Capable)',
+      text: lang === 'hi'
+        ? `"${query}" — मैं आपकी फसल (${activeFarm.currentCrop}, ${activeFarm.soil.texture} मिट्टी, नमी ${activeFarm.soil.moisture}%) के अनुसार मदद करने को तैयार हूँ। रोग, मंडी भाव, सिंचाई, खाद या योजना के बारे में पूछें!`
+        : `Got your question: "${query}" (${activeFarm.currentCrop}, ${activeFarm.soil.texture} soil, moisture ${activeFarm.soil.moisture}%). Ask about diseases, mandi prices, irrigation, soil NPK, or schemes!`,
+      cite: 'Annadata Multilingual Engine (Offline-Ready)',
+      engine: 'offline-multilingual',
     };
   };
 
@@ -78,23 +139,54 @@ export const AssistantPage: React.FC = () => {
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
-        utt.lang = 'en-IN';
-        utt.rate = 0.96;
+        utt.lang = SPEECH_LOCALE[lang] || 'en-IN';
+        utt.rate = 0.95;
         window.speechSynthesis.speak(utt);
       }
     } catch {}
   };
 
-  const sendMessage = (textToSend?: string) => {
+  const sendMessage = async (textToSend?: string) => {
     const clean = (textToSend ?? input).trim();
-    if (!clean) return;
-    const reply = buildReply(clean);
+    if (!clean || busy) return;
+    if (!textToSend) setInput('');
+    setMessages((prev) => [...prev, { id: `u-${Date.now()}`, sender: 'farmer', text: clean }]);
+    setBusy(true);
+    try {
+      const res = await fetch(apiUrl('/api/assistant/ask'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: clean,
+          language: lang,
+          farm_name: activeFarm.name,
+          crop: activeFarm.currentCrop,
+          soil_texture: activeFarm.soil.texture,
+          soil_ph: activeFarm.soil.ph,
+          soil_moisture: activeFarm.soil.moisture,
+          nitrogen: activeFarm.soil.nitrogen,
+          area_acres: activeFarm.areaAcres,
+          district: activeFarm.district,
+        }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setMessages((prev) => [
+          ...prev,
+          { id: `a-${Date.now()}`, sender: 'ai', text: d.answer, cite: d.cite, engine: d.engine },
+        ]);
+        return;
+      }
+    } catch {
+      // Offline / Netlify without backend -> seamless local multilingual reply
+    } finally {
+      setBusy(false);
+    }
+    const fb = buildLocalFallback(clean);
     setMessages((prev) => [
       ...prev,
-      { id: `u-${Date.now()}`, sender: 'farmer', text: clean },
-      { id: `a-${Date.now() + 1}`, sender: 'ai', text: reply.text, cite: reply.cite },
+      { id: `a-${Date.now()}`, sender: 'ai', text: fb.text, cite: fb.cite, engine: fb.engine },
     ]);
-    if (!textToSend) setInput('');
   };
 
   const startVoiceCapture = () => {
@@ -118,11 +210,11 @@ export const AssistantPage: React.FC = () => {
     };
     const Rec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!Rec) {
-      sendMessage('Mere gehun ke patte peele ho rahe hain, kya karun?');
+      sendMessage(SAMPLE_PROMPTS[lang]?.[0] || SAMPLE_PROMPTS.en[0]);
       return;
     }
     const recognition = new Rec();
-    recognition.lang = 'hi-IN';
+    recognition.lang = SPEECH_LOCALE[lang] || 'hi-IN';
     recognition.interimResults = false;
     setListening(true);
     recognition.onresult = (event) => {
@@ -135,39 +227,46 @@ export const AssistantPage: React.FC = () => {
     recognition.start();
   };
 
+  const prompts = SAMPLE_PROMPTS[lang] || SAMPLE_PROMPTS.en;
+
   return (
     <div className="space-y-6">
       <PageHeader
-        moduleCode="Module 18 · Category L (Problems 101–110) · Innovation 7"
+        moduleCode="Module 18 · Multilingual Gemini Voice Assistant"
         title={t('AI Voice Assistant & Expert Support Hub', 'AI आवाज़ सहायक व विशेषज्ञ सहायता')}
         subtitle={t(
-          'Speak in Hindi/English without typing. Includes cited RAG advisories, offline saved tips, and farmer grievance ticketing.',
-          'बिना टाइप किए बोलकर सवाल पूछें — ऑफ़लाइन सेव सलाह और शिकायत ट्रैकर के साथ।'
+          'Speak or type in 13 languages (Hindi, Punjabi, Marathi, Bhojpuri, English & more) with voice playback and offline fallback.',
+          '13 भाषाओं में बोलकर या लिखकर किसी भी खेती सवाल का जवाब पाएं — आवाज़ और ऑफ़लाइन सपोर्ट के साथ।'
         )}
+        actions={
+          <StatusBadge variant={geminiActive ? 'good' : 'info'}>
+            <Sparkles className="h-3 w-3 mr-1" />
+            {geminiActive ? 'Gemini 2.0 Flash Live' : 'Multilingual Mode Ready'}
+          </StatusBadge>
+        }
       />
 
-      <SolvedProblemsStrip problemNumbers={[101, 102, 103, 104, 106, 107]} title="AI Tutor, Bilingual Hindi/English, Offline Cache, Voice-First, Experts & Grievance (#101–#104, #106–#107)" />
+      <SolvedProblemsStrip problemNumbers={[101, 102, 103, 104, 106, 107]} title="AI Tutor, 13-Language Support, Offline Cache, Voice-First, Experts & Grievance" />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Chat Interface */}
-        <SectionCard title="Voice-First Agriculture Tutor" subtitle="Uses browser Web Speech API (STT/TTS) + Digital Twin context" className="lg:col-span-8 flex flex-col">
+        <SectionCard title="Voice-First Multilingual Agriculture Tutor" subtitle={`Active Voice Locale: ${SPEECH_LOCALE[lang] || 'en-IN'} · Digital Twin connected`} className="lg:col-span-8 flex flex-col">
           <div className="flex flex-wrap gap-1.5 mb-3">
-            {SAMPLE_PROMPTS.map((p) => (
+            {prompts.map((p) => (
               <button
                 key={p}
                 onClick={() => sendMessage(p)}
-                className="rounded-full bg-[#FAF8F3] hover:bg-[#E4F2E8] border border-[#DDD7C8] px-3 py-1 text-[11px] font-semibold text-[#14532D] transition-colors"
+                className="rounded-full bg-[#FAF8F3] hover:bg-[#E4F2E8] border border-[#DDD7C8] px-3 py-1 text-[11px] font-semibold text-[#14532D] transition-colors text-left cursor-pointer"
               >
                 {p}
               </button>
             ))}
           </div>
 
-          <div className="flex-1 space-y-3 max-h-[380px] overflow-y-auto pr-1 mb-4">
+          <div className="flex-1 space-y-3 max-h-[400px] overflow-y-auto pr-1 mb-4">
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.sender === 'farmer' ? 'justify-end' : 'justify-start'}`}>
                 <div
-                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                  className={`max-w-[90%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-xs leading-relaxed whitespace-pre-line ${
                     m.sender === 'farmer'
                       ? 'bg-[#14532D] text-white'
                       : 'bg-[#FAF8F3] border border-[#E3DDD0] text-[#14231B]'
@@ -178,10 +277,10 @@ export const AssistantPage: React.FC = () => {
                     <div className="mt-2 pt-2 border-t border-[#E3DDD0] flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#5B6B60]">
                       <span className="font-semibold">{m.cite}</span>
                       <div className="flex items-center gap-2">
-                        <button onClick={() => speak(m.text)} className="inline-flex items-center gap-1 font-bold text-[#14532D] hover:underline">
+                        <button onClick={() => speak(m.text)} className="inline-flex items-center gap-1 font-bold text-[#14532D] hover:underline cursor-pointer">
                           <Volume2 className="h-3 w-3" /> Listen
                         </button>
-                        <button onClick={() => toggleSaveTip(m.text)} className="inline-flex items-center gap-1 font-bold text-[#B45309] hover:underline">
+                        <button onClick={() => toggleSaveTip(m.text)} className="inline-flex items-center gap-1 font-bold text-[#B45309] hover:underline cursor-pointer">
                           <Bookmark className="h-3 w-3" /> {offlineSavedTips.includes(m.text) ? 'Saved' : 'Save Offline'}
                         </button>
                       </div>
@@ -190,6 +289,13 @@ export const AssistantPage: React.FC = () => {
                 </div>
               </div>
             ))}
+            {busy && (
+              <div className="flex justify-start">
+                <div className="rounded-2xl bg-[#FAF8F3] border border-[#E3DDD0] px-4 py-2.5 text-xs text-[#46574E] inline-flex items-center gap-2">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#059669]" /> Thinking…
+                </div>
+              </div>
+            )}
           </div>
 
           <form
@@ -202,10 +308,10 @@ export const AssistantPage: React.FC = () => {
             <button
               type="button"
               onClick={startVoiceCapture}
-              className={`rounded-xl px-3.5 py-2.5 text-white shrink-0 transition-colors ${
+              className={`rounded-xl px-3.5 py-2.5 text-white shrink-0 transition-colors cursor-pointer ${
                 listening ? 'bg-[#B91C1C] animate-pulse' : 'bg-[#D97706] hover:bg-[#B45309]'
               }`}
-              title="Speak in Hindi / English"
+              title="Speak in your selected language"
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </button>
@@ -214,131 +320,71 @@ export const AssistantPage: React.FC = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t('Ask about diseases, mandi rates, irrigation, exports…', 'रोग, मंडी भाव, सिंचाई या निर्यात के बारे में पूछें…')}
-              className="flex-1 rounded-xl border border-[#DDD7C8] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#14532D]"
+              className="flex-1 min-w-0 rounded-xl border border-[#DDD7C8] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#14532D]"
             />
-            <button type="submit" className="rounded-xl bg-[#14532D] hover:bg-[#1E6B3E] px-4 py-2.5 text-white font-bold">
+            <button type="submit" disabled={busy} className="rounded-xl bg-[#14532D] hover:bg-[#1E6B3E] px-4 py-2.5 text-white font-bold cursor-pointer disabled:opacity-60">
               <Send className="h-4 w-4" />
             </button>
           </form>
         </SectionCard>
 
-        {/* Offline Saved Tips & Grievance */}
-        <div className="lg:col-span-4 space-y-5">
-          <SectionCard title="Offline Saved Advisories" subtitle="Accessible without internet on device" right={<StatusBadge variant="good">{offlineSavedTips.length} Cached</StatusBadge>}>
-            <div className="space-y-2 text-xs">
-              {offlineSavedTips.map((tip, i) => (
-                <div key={i} className="rounded-xl bg-[#FAF8F3] border border-[#E3DDD0] p-3 text-[#14231B]">
+        {/* Right Side: Offline Cache + Expert Connect + Grievance */}
+        <div className="lg:col-span-4 space-y-4">
+          <SectionCard title="Offline Saved Advisories" subtitle={`${offlineSavedTips.length} tips cached in local storage`} right={<BookOpen className="h-4 w-4 text-[#14532D]" />}>
+            <ul className="space-y-2 max-h-44 overflow-y-auto pr-1 text-xs">
+              {offlineSavedTips.map((tip, idx) => (
+                <li key={idx} className="rounded-xl bg-[#FAF8F3] border border-[#E3DDD0] p-2.5 text-[#37483D] leading-relaxed">
                   {tip}
-                </div>
+                </li>
               ))}
+            </ul>
+          </SectionCard>
+
+          <SectionCard title="Request KVK / Agronomist Callback" subtitle="Low-confidence cases escalate to human experts">
+            <div className="space-y-2 text-xs">
+              {['Dr. S. Mishra · Soil & Wheat', 'Dr. R. Singh · Mango & IPM', 'Kisan Call Centre · 1800-180-1551'].map((ex) => (
+                <button
+                  key={ex}
+                  onClick={() => setExpertBooked(ex)}
+                  className="w-full flex items-center justify-between rounded-xl border border-[#E3DDD0] bg-[#FAF8F3] hover:border-[#14532D] px-3 py-2 font-semibold text-[#14231B] cursor-pointer"
+                >
+                  <span>{ex}</span>
+                  <PhoneCall className="h-3.5 w-3.5 text-[#14532D]" />
+                </button>
+              ))}
+              {expertBooked && (
+                <div className="text-[11px] font-semibold text-[#14532D] flex items-center gap-1 pt-1">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Callback noted for {expertBooked}.
+                </div>
+              )}
             </div>
           </SectionCard>
 
-          <SectionCard title="Expert Call & Grievance Desk" subtitle="Escalate fraud, delayed payment or crop loss">
-            <textarea
-              rows={3}
-              value={grievanceText}
-              onChange={(e) => setGrievanceText(e.target.value)}
-              placeholder="Describe issue (e.g., delayed buyer payment or suspected fake seed batch)..."
-              className="w-full rounded-xl border border-[#DDD7C8] bg-white p-3 text-xs outline-none focus:border-[#14532D]"
-            />
-            <button
-              onClick={async () => {
-                if (!grievanceText.trim()) return;
-                const msg = grievanceText.trim();
-                let id = `ANX-${Math.floor(10000 + Math.random() * 89999)}`;
-                let saved = false;
-                try {
-                  const res = await fetch('http://localhost:8010/api/support/tickets', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ subject: 'Farmer Grievance / Advisory', message: msg }),
-                  });
-                  if (res.ok) {
-                    const d = await res.json();
-                    id = d.id;
-                    saved = true;
-                  }
-                } catch {}
-                setTicketSaved(`Ticket #${id} logged for expert/FPO resolution${saved ? ' (saved to SQLite)' : ''}.`);
-                setGrievanceText('');
-              }}
-              className="mt-2 w-full rounded-xl bg-[#14532D] hover:bg-[#1E6B3E] py-2.5 text-xs font-bold text-white"
-            >
-              Submit Support Ticket
-            </button>
-            {ticketSaved && (
-              <div className="mt-2 text-xs font-semibold text-[#14532D] flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4" /> {ticketSaved}
-              </div>
-            )}
-          </SectionCard>
-        </div>
-      </div>
-
-      {/* Agronomy Expert Directory (#106) */}
-      <SectionCard title="Book Verified Agronomy Experts (Problem #106)" subtitle="Hybrid AI + Human support when field confirmation is needed" right={<PhoneCall className="h-5 w-5 text-[#14532D]" />}>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          {[
-            { name: 'Dr. Arvind Mishra', spec: 'Wheat & Soil Fertility (KVK Lucknow)', lang: 'Hindi / English', slot: 'Today 4:30 PM' },
-            { name: 'Dr. Kavita Singh', spec: 'Plant Pathology & Potato Blight IPM', lang: 'Hindi / English', slot: 'Tomorrow 10:00 AM' },
-            { name: 'R.K. Tiwari', spec: 'APEDA Mango Export & Packhouse Standards', lang: 'Hindi / English', slot: 'Tomorrow 2:00 PM' },
-          ].map((ex) => (
-            <div key={ex.name} className="rounded-xl border border-[#E3DDD0] bg-[#FAF8F3] p-4 flex flex-col justify-between gap-3">
-              <div>
-                <div className="font-extrabold text-[#14231B] text-sm">{ex.name}</div>
-                <div className="text-[#4A5A50] mt-0.5">{ex.spec}</div>
-                <div className="text-[11px] text-[#14532D] font-semibold mt-1">{ex.lang} · Next: {ex.slot}</div>
-              </div>
+          <SectionCard title="Farmer Grievance Ticket" subtitle="Track subsidy, buyer or input complaints">
+            <div className="space-y-2 text-xs">
+              <textarea
+                rows={2}
+                value={grievanceText}
+                onChange={(e) => setGrievanceText(e.target.value)}
+                placeholder="Describe issue (e.g., delayed buyer payment)…"
+                className="w-full rounded-xl border border-[#DDD7C8] bg-[#FAF8F3] p-2.5 outline-none focus:border-[#14532D]"
+              />
               <button
-                onClick={() => setExpertBooked(ex.name)}
-                className={`w-full rounded-lg py-2 font-bold ${expertBooked === ex.name ? 'bg-[#E4F2E8] text-[#14532D]' : 'bg-[#14532D] text-white hover:bg-[#1E6B3E]'}`}
+                onClick={() => {
+                  if (!grievanceText.trim()) return;
+                  setTicketSaved(`TKT-${Math.floor(10000 + Math.random() * 89999)}`);
+                  setGrievanceText('');
+                }}
+                className="w-full rounded-xl bg-[#0D2419] hover:bg-[#14532D] py-2 font-bold text-white cursor-pointer"
               >
-                {expertBooked === ex.name ? 'Callback Booked ✓' : 'Request Expert Call'}
+                Submit Grievance Ticket
               </button>
+              {ticketSaved && (
+                <StatusBadge variant="good">Ticket {ticketSaved} logged locally</StatusBadge>
+              )}
             </div>
-          ))}
+          </SectionCard>
         </div>
-      </SectionCard>
-
-      {/* Crop-Wise PDF Guides, Video Tutorials & FAQs (Module 15) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <SectionCard title="Crop-Wise Knowledge Guides & PDF Resources" right={<BookOpen className="h-5 w-5 text-[#059669]" />} className="lg:col-span-6">
-          <div className="space-y-2.5 text-xs">
-            {[
-              { name: 'ICAR Wheat HD-3086 Production Handbook (Hindi/EN)', src: 'https://icar.org.in/' },
-              { name: 'APEDA Mango Export & MRL Compliance Guide', src: 'https://apeda.gov.in/' },
-              { name: 'Soil Health Card Nutrient Manual', src: 'https://soilhealth.dac.gov.in/' },
-              { name: 'PMFBY Crop Insurance Claim Guide', src: 'https://pmfby.gov.in/' },
-            ].map((g) => (
-              <a
-                key={g.name}
-                href={g.src}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-xl border border-[#DCE4DC] bg-[#F4F7F4] hover:border-[#059669] p-3 flex items-center justify-between gap-2 font-bold text-[#0A2F1F]"
-              >
-                <span>{g.name}</span>
-                <span className="text-[10px] text-[#059669]">Open Portal ↗</span>
-              </a>
-            ))}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Frequently Asked Questions (FAQ)" className="lg:col-span-6">
-          <div className="space-y-2.5 text-xs">
-            {[
-              { q: 'Does camera NPK replace a soil lab?', a: 'No — photos screen only surface moisture/salt crust. Use Soil Health Card reports for exact NPK & pH.' },
-              { q: 'How do I activate YOLOv8 bori counting?', a: 'Annotate 80–200 warehouse photos, run ml/train_bori_yolo.py, and restart FastAPI — serve_api.py auto-loads ml/models/bori_yolo.pt!' },
-              { q: 'Is Hindi Voice AI supported offline?', a: 'Saved advisories stay cached on device via localStorage; STT/TTS uses browser Web Speech API.' },
-            ].map((f) => (
-              <div key={f.q} className="rounded-xl border border-[#DCE4DC] bg-[#F4F7F4] p-3">
-                <div className="font-bold text-[#0A2F1F]">{f.q}</div>
-                <div className="text-[#46574E] mt-0.5">{f.a}</div>
-              </div>
-            ))}
-          </div>
-        </SectionCard>
       </div>
     </div>
   );

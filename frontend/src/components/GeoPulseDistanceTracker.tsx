@@ -95,6 +95,8 @@ export const GeoPulseDistanceTracker: React.FC<{ onDistanceChange?: (m: number) 
   const lastPeakMsRef = useRef<number>(0);
   const aboveRef = useRef<boolean>(false);
   const startMsRef = useRef<number | null>(null);
+  // 1D accuracy-weighted Kalman GPS smoother (eliminates phone zigzag noise!)
+  const kalmanRef = useRef<{ lat: number; lng: number; variance: number; ts: number } | null>(null);
 
   const [tracking, setTracking] = useState(false);
   const [tripLabel, setTripLabel] = useState('Field Boundary Walk');
@@ -135,13 +137,20 @@ export const GeoPulseDistanceTracker: React.FC<{ onDistanceChange?: (m: number) 
     [track]
   );
 
-  // Smart sensor fusion: prefer fused average when both GPS & steps exist, else whichever is live
+  // Smart sensor fusion: prefer EXACT Kalman-smoothed GPS when GPS track has high-precision fixes;
+  // fall back smoothly to step-stride distance when indoors or GPS signal is weak.
   const activeDistM = useMemo(() => {
     if (distanceSource === 'steps') return stepDistM;
     if (distanceSource === 'gps') return gpsDistM;
-    if (stepDistM > 0 && gpsDistM > 0) return stepDistM * 0.55 + gpsDistM * 0.45;
+    if (gpsDistM >= 5 && track.length >= 3) {
+      const avgAcc = track.reduce((a, p) => a + (p.acc ?? 15), 0) / track.length;
+      if (avgAcc <= 10) return gpsDistM; // High-accuracy GPS — exact measured distance!
+      if (stepDistM > 0) return gpsDistM * 0.72 + stepDistM * 0.28;
+      return gpsDistM;
+    }
+    if (stepDistM > 0 && gpsDistM > 0) return stepDistM * 0.5 + gpsDistM * 0.5;
     return Math.max(stepDistM, gpsDistM);
-  }, [distanceSource, stepDistM, gpsDistM]);
+  }, [distanceSource, stepDistM, gpsDistM, track]);
 
   // Real-time Bigha & Biswa/Visha calculation:
   // 1) If 3+ GPS points form a loop, compute EXACT WGS84 spherical polygon area.
@@ -302,6 +311,7 @@ export const GeoPulseDistanceTracker: React.FC<{ onDistanceChange?: (m: number) 
     gravRef.current = 9.81;
     windowRef.current = [];
     aboveRef.current = false;
+    kalmanRef.current = null;
 
     const motionOk = await startPedometer();
 
@@ -315,12 +325,30 @@ export const GeoPulseDistanceTracker: React.FC<{ onDistanceChange?: (m: number) 
       watchRef.current = navigator.geolocation.watchPosition(
         (pos) => {
           const acc = Number(pos.coords.accuracy.toFixed(1));
-          if (acc > 35) return; // Ignore inaccurate cell-tower jump spikes
+          if (acc > 30) return; // Ignore inaccurate cell-tower jump spikes
+          const nowTs = Date.now();
+          let filtLat = pos.coords.latitude;
+          let filtLng = pos.coords.longitude;
+
+          // 1D accuracy-weighted Kalman smoothing (eliminates mobile GPS jitter!)
+          const k = kalmanRef.current;
+          const qMetersPerSec = 1.6; // typical walking speed process noise
+          if (!k) {
+            kalmanRef.current = { lat: filtLat, lng: filtLng, variance: acc * acc, ts: nowTs };
+          } else {
+            const dtSec = Math.max(0.1, (nowTs - k.ts) / 1000);
+            const predVar = k.variance + dtSec * qMetersPerSec * qMetersPerSec;
+            const gain = predVar / (predVar + acc * acc);
+            filtLat = k.lat + gain * (filtLat - k.lat);
+            filtLng = k.lng + gain * (filtLng - k.lng);
+            kalmanRef.current = { lat: filtLat, lng: filtLng, variance: (1 - gain) * predVar, ts: nowTs };
+          }
+
           const nextPt: TrackPt = {
-            lat: Number(pos.coords.latitude.toFixed(6)),
-            lng: Number(pos.coords.longitude.toFixed(6)),
+            lat: Number(filtLat.toFixed(6)),
+            lng: Number(filtLng.toFixed(6)),
             acc,
-            ts: Date.now(),
+            ts: nowTs,
           };
           setUserGps({
             lat: nextPt.lat,
@@ -335,8 +363,13 @@ export const GeoPulseDistanceTracker: React.FC<{ onDistanceChange?: (m: number) 
               postPointToGeoPulse(nextPt, `${tripLabel} (Start)`);
               return [nextPt];
             }
-            const delta = haversineM(prev[prev.length - 1], nextPt);
-            if (delta < 1.5) return prev; // Ignore <1.5m GPS drift while standing still
+            const last = prev[prev.length - 1];
+            const delta = haversineM(last, nextPt);
+            const dtSec = Math.max(0.5, (nowTs - last.ts) / 1000);
+            const speedMps = delta / dtSec;
+            // Reject stationary drift & impossible teleport spikes (>8 m/s walking)
+            const minStepM = Math.max(1.2, Math.min(4.5, acc * 0.35));
+            if (delta < minStepM || speedMps > 8.0) return prev;
             return [...prev, nextPt];
           });
         },

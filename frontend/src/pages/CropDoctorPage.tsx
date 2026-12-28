@@ -81,6 +81,7 @@ export const CropDoctorPage: React.FC = () => {
 
   const [crop, setCrop] = useState('Tomato');
   const [cameraActive, setCameraActive] = useState(false);
+  const [camFacing, setCamFacing] = useState<'environment' | 'user'>('environment');
   const [realTimeAuto, setRealTimeAuto] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -190,18 +191,23 @@ export const CropDoctorPage: React.FC = () => {
     }
   }, [cameraActive]);
 
-  const startCamera = async () => {
+  const startCamera = async (mode: 'environment' | 'user' = camFacing) => {
     setCameraError(null);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCameraError('Browser camera API unavailable. Open on localhost or HTTPS, or use Upload Leaf Photo.');
       return;
     }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 } },
+        video: { facingMode: { ideal: mode }, width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       });
       streamRef.current = stream;
+      setCamFacing(mode);
       setCameraActive(true);
       setRealTimeAuto(true); // Start live disease prediction immediately on camera open!
     } catch {
@@ -321,6 +327,12 @@ export const CropDoctorPage: React.FC = () => {
                   Snap &amp; Save Report
                 </button>
                 <button
+                  onClick={() => startCamera(camFacing === 'environment' ? 'user' : 'environment')}
+                  className="rounded-full bg-white/95 text-[#0A2F1F] px-3 py-2 text-xs font-extrabold shadow cursor-pointer"
+                >
+                  {camFacing === 'environment' ? 'Switch Front' : 'Switch Back'}
+                </button>
+                <button
                   onClick={() => setRealTimeAuto((v) => !v)}
                   className={`rounded-full px-3.5 py-2 text-xs font-bold shadow ${realTimeAuto ? 'bg-emerald-600 text-white' : 'bg-white text-[#0A2F1F]'}`}
                 >
@@ -341,12 +353,15 @@ export const CropDoctorPage: React.FC = () => {
                 </div>
               )}
               <div className="flex flex-wrap justify-center gap-2">
-                <button onClick={startCamera} className="inline-flex items-center gap-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] px-4 py-2.5 text-xs font-bold text-white shadow">
-                  <Camera className="h-4 w-4" /> Open Live Camera
+                <button onClick={() => startCamera('environment')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#D97706] hover:bg-[#B45309] px-3.5 py-2.5 text-xs font-bold text-white shadow cursor-pointer">
+                  <Camera className="h-4 w-4" /> Back Camera
                 </button>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0A2F1F] hover:bg-[#14532D] px-4 py-2.5 text-xs font-bold text-white shadow">
+                <button onClick={() => startCamera('user')} className="inline-flex items-center gap-1.5 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] px-3.5 py-2.5 text-xs font-bold text-white shadow cursor-pointer">
+                  <Camera className="h-4 w-4" /> Front Camera
+                </button>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#0A2F1F] hover:bg-[#14532D] px-3.5 py-2.5 text-xs font-bold text-white shadow">
                   <Upload className="h-4 w-4" /> Upload Leaf Photo
-                  <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handleUpload} />
+                  <input type="file" accept="image/*" className="hidden" onChange={handleUpload} />
                 </label>
               </div>
             </div>
