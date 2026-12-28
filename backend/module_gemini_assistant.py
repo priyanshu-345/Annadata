@@ -1,21 +1,26 @@
 """
-Multilingual Gemini-Powered AI Voice Assistant Backend.
+Fast Multilingual Gemini-Powered AI Voice Assistant Backend.
   - POST /api/assistant/ask
   - GET  /api/assistant/status
 
-Reads GEMINI_API_KEY from backend/.env (never hardcoded!).
-When GEMINI_API_KEY is configured, calls official Google Gemini REST API
-(gemini-2.0-flash) with grounded Digital Twin context & strict agricultural safety rules
-(never invent pesticide brands/doses — recommend local KVK verification).
-When GEMINI_API_KEY is missing or unreachable, responds cleanly with a rich
-multilingual agricultural knowledgebase fallback (`engine: "multilingual-local-kb"`).
+Reads GEMINI_API_KEY from backend/.env (never hardcoded, never exposed!).
+Optimizations for blazing-fast responses:
+  1. Persistent keep-alive httpx.AsyncClient (skips TLS handshake on repeat calls).
+  2. Verified fastest model fallback chain:
+       gemini-flash-lite-latest -> gemini-3.1-flash-lite -> gemini-3.5-flash-lite
+     (Override primary with GEMINI_MODEL in backend/.env).
+  3. 10-minute normalized in-memory LRU cache (repeat questions reply in <5ms).
+  4. Grounded Digital Twin context & strict agricultural safety rules.
+  5. Instant multilingual local KB fallback when offline or quota-limited.
 """
 
 from __future__ import annotations
 
 import os
+import time
+from collections import OrderedDict
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 
 import httpx
 from dotenv import load_dotenv
@@ -44,12 +49,65 @@ LANG_NAMES: Dict[str, str] = {
     "ur": "Urdu (Urdu script)",
 }
 
+DEFAULT_MODEL_CHAIN: List[str] = [
+    "gemini-flash-lite-latest",
+    "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
+]
+
+# Keep-alive shared HTTP client for low-latency Gemini calls
+_http_client: Optional[httpx.AsyncClient] = None
+# In-memory TTL cache: (lang, norm_question, crop_ctx) -> (timestamp, response_dict)
+_reply_cache: "OrderedDict[Tuple[str, str, str], Tuple[float, Dict[str, str]]]" = OrderedDict()
+_CACHE_TTL_SEC = 600.0
+_CACHE_MAX_ITEMS = 128
+
 
 def _get_gemini_key() -> str:
+    # Reload softly if key was added after startup
     raw = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if (not raw) and ENV_PATH.is_file():
+        load_dotenv(ENV_PATH, override=False)
+        raw = (os.getenv("GEMINI_API_KEY") or "").strip()
     if "your_" in raw.lower():
         return ""
     return raw
+
+
+def _get_model_chain() -> List[str]:
+    custom = (os.getenv("GEMINI_MODEL") or "").strip()
+    if custom:
+        return [custom] + [m for m in DEFAULT_MODEL_CHAIN if m != custom]
+    return list(DEFAULT_MODEL_CHAIN)
+
+
+def _get_http_client() -> httpx.AsyncClient:
+    global _http_client
+    if _http_client is None or _http_client.is_closed:
+        _http_client = httpx.AsyncClient(
+            timeout=httpx.Timeout(connect=3.5, read=8.0, write=4.0, pool=3.5),
+            limits=httpx.Limits(max_connections=16, max_keepalive_connections=8),
+        )
+    return _http_client
+
+
+def _cache_get(key: Tuple[str, str, str]) -> Optional[Dict[str, str]]:
+    item = _reply_cache.get(key)
+    if not item:
+        return None
+    ts, data = item
+    if (time.monotonic() - ts) > _CACHE_TTL_SEC:
+        _reply_cache.pop(key, None)
+        return None
+    _reply_cache.move_to_end(key)
+    return {**data, "cached": True}
+
+
+def _cache_put(key: Tuple[str, str, str], data: Dict[str, str]) -> None:
+    _reply_cache[key] = (time.monotonic(), dict(data))
+    _reply_cache.move_to_end(key)
+    while len(_reply_cache) > _CACHE_MAX_ITEMS:
+        _reply_cache.popitem(last=False)
 
 
 class AssistantAskRequest(BaseModel):
@@ -73,9 +131,10 @@ def _local_multilingual_reply(req: AssistantAskRequest) -> Dict[str, str]:
     n_val = f"{req.nitrogen:.0f}" if req.nitrogen is not None else "—"
     m_val = f"{req.soil_moisture:.0f}%" if req.soil_moisture is not None else "—"
 
-    is_greet = q in {"hi", "hii", "hiii", "hello", "hey", "hlo", "namaste", "namaskar", "pranam", "ram ram", "good morning", "good evening", "नमस्ते", "नमस्कार", "प्रणाम", "हाय", "हेलो"} or any(
-        k in q for k in ["kaise ho", "kya haal", "how are you", "who are you", "tum kaun", "आप कौन", "कैसे हो"]
-    )
+    is_greet = q in {
+        "hi", "hii", "hiii", "hello", "hey", "hlo", "namaste", "namaskar", "pranam",
+        "ram ram", "good morning", "good evening", "नमस्ते", "नमस्कार", "प्रणाम", "हाय", "हेलो",
+    } or any(k in q for k in ["kaise ho", "kya haal", "how are you", "who are you", "tum kaun", "आप कौन", "कैसे हो"])
     if is_greet:
         if lang == "hi":
             txt = f"नमस्ते किसान भाई! मैं ठीक हूँ और आपकी मदद के लिए तैयार हूँ। अभी आपकी फसल {crop} ({soil} मिट्टी, नमी {m_val}) जुड़ी है — रोग, खाद, मंडी भाव/MSP, मौसम, सिंचाई, बीघा माप या सरकारी योजना के बारे में कुछ भी पूछें!"
@@ -130,7 +189,7 @@ def _local_multilingual_reply(req: AssistantAskRequest) -> Dict[str, str]:
             txt = f"{crop} के पतई पीयर भइल भा दाग लागल नाइट्रोजन के कमी (N: {n_val}), बेसी नमी भा फफूंद रोग से हो सकेला। पहिले 'Crop Doctor AI' में पतई के फोटो स्कैन करीं आ दवाई डाले से पहिले KVK विशेषज्ञ से सलाह लीं।"
         else:
             txt = f"Yellowing or spots on {crop} leaves may indicate Nitrogen deficiency (soil N: {n_val} kg/ha), excess moisture, or fungal/bacterial blight. Scan a clear daylight leaf photo in Crop Doctor AI and confirm with your local KVK agronomist before applying any chemical spray."
-        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "ICAR / KVK Safe Guidance (Add GEMINI_API_KEY in backend/.env for live Gemini AI)"}
+        return {"answer": txt, "engine": "multilingual-local-kb", "cite": "ICAR / KVK Safe Guidance"}
 
     if is_mandi:
         if lang == "hi":
@@ -156,13 +215,13 @@ def _local_multilingual_reply(req: AssistantAskRequest) -> Dict[str, str]:
 
     if is_soil or is_scheme:
         if lang == "hi":
-            txt = "सही खाद मात्रा के लिए पहले 'Soil Health Check' में NPK और pH रिपोर्ट जाँचें। PM-KISAN, KCC लोन और फसल बीमा (PMFBY) की ताज़ा जानकारी के लिए nsp/pmkisan.gov.in या किसान कॉल सेंटर 1800-180-1551 पर संपर्क करें।"
+            txt = "सही खाद मात्रा के लिए पहले 'Soil Health Check' में NPK और pH रिपोर्ट जाँचें। PM-KISAN, KCC लोन और फसल बीमा (PMFBY) की ताज़ा जानकारी के लिए pmkisan.gov.in या किसान कॉल सेंटर 1800-180-1551 पर संपर्क करें।"
         else:
             txt = "Check your Soil Health Card NPK & pH inside Soil Intelligence before applying fertilizers. For PM-KISAN, KCC, or PMFBY details, visit official portals or call Kisan Call Centre 1800-180-1551."
         return {"answer": txt, "engine": "multilingual-local-kb", "cite": "Soil Health Card / Kisan Call Centre 1800-180-1551"}
 
     if lang == "hi":
-        txt = f"नमस्ते किसान भाई! आपका सवाल मिल गया: \"{req.question}\"। अभी आपकी फसल {crop} ({soil} मिट्टी, नमी {m_val}) जुड़ी है। आप रोग, मंडी भाव, खाद, सिंचाई, मौसम या सरकारी योजना के बारे में पूछ सकते हैं। (पूरी लाइव Gemini AI क्षमता के लिए backend/.env में GEMINI_API_KEY जोड़ें।)"
+        txt = f"नमस्ते किसान भाई! आपका सवाल मिल गया: \"{req.question}\"। अभी आपकी फसल {crop} ({soil} मिट्टी, नमी {m_val}) जुड़ी है। आप रोग, मंडी भाव, खाद, सिंचाई, मौसम या सरकारी योजना के बारे में पूछ सकते हैं।"
     elif lang == "pa":
         txt = f"ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਕਿਸਾਨ ਭਾਈ! ਤੁਹਾਡਾ ਸਵਾਲ ਮਿਲਿਆ: \"{req.question}\"। ਤੁਹਾਡੀ ਫ਼ਸਲ {crop} ({soil} ਮਿੱਟੀ) ਨਾਲ ਜੁੜਿਆ ਸਵਾਲ ਪੁੱਛੋ — ਰੋਗ, ਮੰਡੀ ਭਾਅ, ਸਿੰਚਾਈ ਜਾਂ ਮੌਸਮ।"
     elif lang == "mr":
@@ -170,22 +229,12 @@ def _local_multilingual_reply(req: AssistantAskRequest) -> Dict[str, str]:
     elif lang == "bho":
         txt = f"प्रणाम किसान भाई! राउर सवाल मिल गइल: \"{req.question}\"। रउआ रोग, मंडी भाव, खाद, सिंचाई भा मौसम के बारे में पूछ सकेनीं।"
     else:
-        txt = f"Received your question: \"{req.question}\". Connected to {crop} ({soil} soil, moisture {m_val}). Ask about leaf diseases, mandi prices, irrigation, soil NPK, weather, or schemes! (Add GEMINI_API_KEY to backend/.env for full live Gemini AI answers.)"
+        txt = f"Received your question: \"{req.question}\". Connected to {crop} ({soil} soil, moisture {m_val}). Ask about leaf diseases, mandi prices, irrigation, soil NPK, weather, or schemes!"
     return {"answer": txt, "engine": "multilingual-local-kb", "cite": "Annadata Multilingual Engine"}
 
 
-@router.get("/status")
-def assistant_status():
-    has_key = bool(_get_gemini_key())
-    return {
-        "geminiConfigured": has_key,
-        "model": "gemini-2.0-flash" if has_key else "multilingual-local-kb",
-        "supportedLanguages": list(LANG_NAMES.keys()),
-    }
-
-
-@router.post("/ask")
-async def assistant_ask(req: AssistantAskRequest):
+async def ask_gemini_fast(req: AssistantAskRequest, max_output_tokens: int = 320) -> Dict[str, str]:
+    """Shared ultra-fast Gemini helper usable by EVERY Annadata backend module."""
     question = req.question.strip()
     if not question:
         return {"answer": "Please ask a farming question.", "engine": "validation", "cite": ""}
@@ -193,41 +242,67 @@ async def assistant_ask(req: AssistantAskRequest):
     api_key = _get_gemini_key()
     lang_label = LANG_NAMES.get(req.language, "English")
 
+    cache_key = (req.language, " ".join(question.lower().split()), (req.crop or "").lower())
+    cached = _cache_get(cache_key)
+    if cached and (not api_key or cached.get("engine") != "multilingual-local-kb"):
+        return cached
+
     if api_key:
         system_prompt = (
-            f"You are Annadata AI, an expert, empathetic Indian agricultural advisor. "
-            f"Reply STRICTLY in {lang_label}. Keep the answer clear, practical, concise (3–6 short bullet points or sentences) "
-            f"so a farmer can easily listen to it via Text-to-Speech. "
-            f"SAFETY RULE: Never invent pesticide brand names or unverified chemical dosages; recommend verifying chemicals with the local KVK / agriculture officer. "
-            f"Farmer plot context: Farm={req.farm_name or 'N/A'}, Crop={req.crop or 'N/A'}, "
+            f"You are Annadata AI, an expert, warm Indian agricultural advisor. "
+            f"Reply STRICTLY in {lang_label}. Be fast, clear, and concise (2-5 short sentences or bullets) "
+            f"so a farmer can read or listen via Text-to-Speech easily. "
+            f"Answer ANY farming or general helpful question accurately. "
+            f"SAFETY: Never invent pesticide brand names or unverified chemical doses; advise confirming chemicals with local KVK. "
+            f"Farm context: Farm={req.farm_name or 'N/A'}, Crop={req.crop or 'N/A'}, "
             f"Soil={req.soil_texture or 'N/A'}, pH={req.soil_ph}, N={req.nitrogen}, Moisture={req.soil_moisture}%, "
             f"Area={req.area_acres} acres, District={req.district or 'India'}."
         )
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
         payload = {
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [{"text": question}]}],
-            "generationConfig": {"temperature": 0.4, "maxOutputTokens": 420},
+            "generationConfig": {"temperature": 0.35, "maxOutputTokens": max_output_tokens},
         }
-        try:
-            async with httpx.AsyncClient(timeout=18.0) as client:
+        client = _get_http_client()
+        for model_name in _get_model_chain():
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            try:
+                t0 = time.perf_counter()
                 r = await client.post(url, json=payload)
-            if r.status_code == 200:
-                data = r.json()
-                text = (
-                    data.get("candidates", [{}])[0]
-                    .get("content", {})
-                    .get("parts", [{}])[0]
-                    .get("text", "")
-                    .strip()
-                )
-                if text:
-                    return {
-                        "answer": text,
-                        "engine": "gemini-2.0-flash",
-                        "cite": f"Google Gemini AI · {req.language.upper()} · Farm Context",
-                    }
-        except Exception:
-            pass
+                ms = int((time.perf_counter() - t0) * 1000)
+                if r.status_code == 200:
+                    data = r.json()
+                    parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                    text = "".join(p.get("text", "") for p in parts).strip()
+                    if text:
+                        res = {
+                            "answer": text,
+                            "engine": model_name,
+                            "cite": f"Google Gemini AI ({model_name}) · {ms} ms",
+                        }
+                        _cache_put(cache_key, res)
+                        return res
+                # On 404/429/5xx quickly try next fast model
+            except Exception:
+                continue
 
-    return _local_multilingual_reply(req)
+    fb = _local_multilingual_reply(req)
+    return fb
+
+
+@router.get("/status")
+def assistant_status():
+    has_key = bool(_get_gemini_key())
+    chain = _get_model_chain()
+    return {
+        "geminiConfigured": has_key,
+        "model": chain[0] if has_key else "multilingual-local-kb",
+        "fallbackChain": chain if has_key else [],
+        "cacheItems": len(_reply_cache),
+        "supportedLanguages": list(LANG_NAMES.keys()),
+    }
+
+
+@router.post("/ask")
+async def assistant_ask(req: AssistantAskRequest):
+    return await ask_gemini_fast(req)

@@ -91,7 +91,7 @@
         .then(r => r.ok ? r.json() : null)
         .then(d => {
           if (d?.geminiConfigured) {
-            modeBadge.textContent = 'Live Gemini AI Connected';
+            modeBadge.textContent = `Live Gemini AI (${d.model || 'flash-lite'}) Connected`;
           } else if (d) {
             modeBadge.textContent = 'Annadata Backend Connected';
           }
@@ -306,7 +306,7 @@
       try {
         const res = await askBackend(prompt);
         reply = res.text;
-        badge = res.engine === 'gemini-2.0-flash' ? 'Gemini AI' : 'Annadata AI';
+        badge = /gemini/i.test(res.engine) ? `Gemini AI` : 'Annadata AI';
       } catch {
         reply = localSmartReply(prompt);
         badge = 'Smart AI';

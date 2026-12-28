@@ -514,11 +514,17 @@ def _answer_khetai_query(q: str, category: str) -> str:
 
 
 @router.post("/khetai/ask")
-def khetai_ask(payload: KhetAiAskIn):
+async def khetai_ask(payload: KhetAiAskIn):
     if not payload.question.strip():
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
     qid = f"KHET-{secrets.token_hex(3).upper()}"
-    ans = _answer_khetai_query(payload.question, payload.category)
+    from backend.module_gemini_assistant import AssistantAskRequest, ask_gemini_fast
+
+    ai_res = await ask_gemini_fast(
+        AssistantAskRequest(question=payload.question.strip(), language=payload.language, crop=payload.category),
+        max_output_tokens=280,
+    )
+    ans = ai_res["answer"] if ai_res.get("engine") != "multilingual-local-kb" else _answer_khetai_query(payload.question, payload.category)
     now = _now_iso()
     c = _conn()
     c.execute(
@@ -527,7 +533,7 @@ def khetai_ask(payload: KhetAiAskIn):
     )
     c.commit()
     c.close()
-    return {"id": qid, "category": payload.category, "question": payload.question.strip(), "answer": ans, "createdAt": now}
+    return {"id": qid, "category": payload.category, "question": payload.question.strip(), "answer": ans, "engine": ai_res.get("engine"), "createdAt": now}
 
 
 @router.get("/khetai/history")
@@ -696,13 +702,14 @@ def fcc_list_logs():
 
 
 @router.post("/fcc/logs")
-def fcc_log_call(payload: FccLogIn):
+async def fcc_log_call(payload: FccLogIn):
     if not payload.message.strip():
         raise HTTPException(status_code=400, detail="Message is required.")
-    from backend.module_gemini_assistant import AssistantAskRequest, _local_multilingual_reply
+    from backend.module_gemini_assistant import AssistantAskRequest, ask_gemini_fast
 
-    auto = _local_multilingual_reply(
-        AssistantAskRequest(question=payload.message, language=payload.language, crop=payload.topic)
+    auto = await ask_gemini_fast(
+        AssistantAskRequest(question=payload.message, language=payload.language, crop=payload.topic),
+        max_output_tokens=260,
     )
     lid = f"FCC-{secrets.token_hex(3).upper()}"
     now = _now_iso()
@@ -713,7 +720,7 @@ def fcc_log_call(payload: FccLogIn):
     )
     c.commit()
     c.close()
-    return {"id": lid, "reply": auto["answer"], "createdAt": now}
+    return {"id": lid, "reply": auto["answer"], "engine": auto.get("engine"), "createdAt": now}
 
 
 @router.delete("/fcc/logs/{lid}")

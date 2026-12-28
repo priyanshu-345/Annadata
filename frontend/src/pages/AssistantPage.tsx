@@ -59,6 +59,7 @@ const SAMPLE_PROMPTS: Record<string, string[]> = {
 export const AssistantPage: React.FC = () => {
   const { activeFarm, offlineSavedTips, toggleSaveTip, lang, t } = useApp();
   const [geminiActive, setGeminiActive] = useState(false);
+  const [geminiModel, setGeminiModel] = useState('');
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>([
     {
@@ -80,7 +81,12 @@ export const AssistantPage: React.FC = () => {
   useEffect(() => {
     fetch(apiUrl('/api/assistant/status'))
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (d?.geminiConfigured) setGeminiActive(true); })
+      .then((d) => {
+        if (d?.geminiConfigured) {
+          setGeminiActive(true);
+          setGeminiModel(d.model || 'Gemini Flash');
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -260,7 +266,7 @@ export const AssistantPage: React.FC = () => {
         actions={
           <StatusBadge variant={geminiActive ? 'good' : 'info'}>
             <Sparkles className="h-3 w-3 mr-1" />
-            {geminiActive ? 'Gemini 2.0 Flash Live' : 'Multilingual Mode Ready'}
+            {geminiActive ? `Live Gemini (${geminiModel})` : 'Multilingual Mode Ready'}
           </StatusBadge>
         }
       />
