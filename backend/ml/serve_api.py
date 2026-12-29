@@ -56,6 +56,8 @@ from backend.module_veridian_api import router as module_veridian_router  # noqa
 from backend.module_vendor_connect_api import router as module_vendor_connect_router  # noqa: E402
 from backend.module_anumaan_api import router as module_anumaan_router  # noqa: E402
 from backend.module_gemini_assistant import router as module_assistant_router  # noqa: E402
+from backend.module_dairy_api import router as module_dairy_router  # noqa: E402
+from backend.module_quality_grading_api import router as module_quality_grading_router  # noqa: E402
 from backend.modules_rest_api import router as modules_rest_router  # noqa: E402
 app.include_router(module_a_router)
 app.include_router(module_b_router)
@@ -72,6 +74,8 @@ app.include_router(module_veridian_router)
 app.include_router(module_vendor_connect_router)
 app.include_router(module_anumaan_router)
 app.include_router(module_assistant_router)
+app.include_router(module_dairy_router)
+app.include_router(module_quality_grading_router)
 app.include_router(modules_rest_router)
 
 # Loaded model state

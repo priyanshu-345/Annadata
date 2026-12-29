@@ -1,0 +1,415 @@
+
+    <div data-page-layout="review">
+    <div class="buyers">
+      <!-- One line: whose page it is, the figure people open it for, and the two
+           things to do here. -->
+      <header class="buyers-head">
+        <h2 appPageHeading>Buyers</h2>
+        @if (paging.result()?.owed; as o) {
+          <p class="buyers-owed" data-role="owed-total">
+            @if (o.buyers) {
+              <b>{{ formatMinor(o.total_minor) }}</b> owed to you by {{ o.buyers }} {{ o.buyers === 1 ? 'buyer' : 'buyers' }}
+            } @else {
+              Nobody owes you anything
+            }
+            @if (o.credit_minor) { <span>· {{ formatMinor(o.credit_minor) }} paid in advance</span> }
+          </p>
+        }
+        <div class="buyers-tools">
+          <input
+            appInput
+            type="search"
+            maxlength="100"
+            placeholder="Find a buyer"
+            aria-label="Find a buyer"
+            [value]="paging.url.value().search"
+            (change)="paging.url.set({ search: $any($event.target).value, page: '1' })"
+          />
+          <button
+            appButton
+            type="button"
+            data-role="add-open"
+            [attr.aria-expanded]="addOpen()"
+            aria-controls="buyer-add"
+            (click)="toggleAdd()"
+          >
+            {{ addOpen() ? 'Close' : 'Add buyer' }}
+          </button>
+        </div>
+      </header>
+
+      <!-- ADD, opened on purpose. It used to fill the bottom of the page
+           permanently. It also opens by itself when there is nobody yet, or a
+           half-typed name or a refusal to show. -->
+      @if (addOpen()) {
+        <ng-container [ngTemplateOutlet]="addForm" />
+      }
+
+      @if (paging.loading()) {
+        <p role="status" class="text-sm text-content-muted">Loading…</p>
+      }
+      @if (paging.error(); as e) {
+        <p appErrorPanel size="lg" data-role="load-error">{{ e }}</p>
+      }
+
+      @if (!paging.loading() && !paging.error() && paging.result()?.items; as list) {
+        @if (list.length === 0 && paging.url.value().search) {
+          <p appCard empty>No buyer matches that name.</p>
+        } @else if (list.length === 0) {
+          <p appCard empty data-role="empty">
+            No buyers yet. Add the dodhi, the neighbours who buy, and
+            <strong>the house</strong> — without a home row, milk kept for the family disappears
+            into the reconciliation gap instead of being recorded.
+          </p>
+        } @else {
+          <div appScrollRegion="Buyers and rates" class="buyers-table">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th appCell scope="col">Name</th>
+                  <th appCell scope="col" numeric>Owes</th>
+                  <th appCell scope="col">Last paid</th>
+                  <th appCell scope="col">Expected</th>
+                  <th appCell scope="col">Rate today</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of paging.result()?.items ?? []; track d.id) {
+                  <tr
+                    appRowDivider
+                    [appRowLink]="'/milk/buyers/' + d.id"
+                    [attr.data-row]="d.id"
+                    [class.opacity-50]="!d.active"
+                  >
+                    <td appCell>
+                      <a
+                        [routerLink]="['/milk/buyers', d.id]"
+                        appTextLink
+                        tone="strong"
+                        [attr.data-role]="'open-' + d.id"
+                        >{{ d.name }}</a
+                      >
+                      <span class="buyers-kind">{{ kindLabel(d.kind) }}</span>
+                      @if (!d.active) {
+                        <span appBadge tone="ended" class="ml-2" data-role="closed">
+                          stopped {{ day(d.ended_on) }}
+                        </span>
+                      }
+                    </td>
+                    <td appCell numeric [attr.data-role]="'owes-' + d.id">
+                      @if (!d.billable || d.balance_minor === null || d.balance_minor === undefined) {
+                        <span class="text-content-subtle">{{ noRecord }}</span>
+                      } @else if (d.balance_minor === 0) {
+                        <span class="text-content-muted">settled</span>
+                      } @else if (d.balance_minor < 0) {
+                        <span class="text-success-fg">{{ formatMinor(-d.balance_minor) }} credit</span>
+                      } @else {
+                        <span class="font-medium text-content-heading">{{ formatMinor(d.balance_minor) }}</span>
+                      }
+                    </td>
+                    <td appCell tone="secondary" class="buyers-paid" [class.unbilled]="!d.billable" [attr.data-role]="'paid-' + d.id">
+                      <span class="buyers-label">Last paid </span>
+                      @if (!d.billable) { {{ noRecord }} } @else if (d.last_paid_on) { {{ day(d.last_paid_on) }} } @else { <span class="text-content-muted">never</span> }
+                    </td>
+                    <td appCell tone="secondary" [attr.data-role]="'standing-' + d.id">
+                      <span class="buyers-with">
+                        <span>{{ choiceLabel(d) }}</span>
+                        <button
+                          type="button"
+                          class="buyers-change"
+                          [attr.data-role]="'sheet-' + d.id"
+                          [attr.aria-label]="'Change when ' + d.name + ' is expected'"
+                          (click)="openSheet(d)"
+                        >Change</button>
+                      </span>
+                    </td>
+                    <td appCell tone="secondary" [attr.data-role]="'rate-' + d.id">
+                      <!-- Three of §6's states in one cell. A billable buyer with
+                           no agreed rate KEEPS ITS AMBER: milk leaving for a
+                           price nobody wrote down is "still required". -->
+                      <span class="buyers-with">
+                        <span>
+                          @if (!d.billable) {
+                            <span appCertainty="absent" data-certainty="absent">not billed</span>
+                          } @else if (d.price) {
+                            {{ rate(d) }}
+                            @if (d.price.price_unit_litres !== 1) {
+                              <span class="ml-1 text-xs text-content-subtle">({{ perLitre(d) }})</span>
+                            }
+                          } @else {
+                            <span appCertainty="unanswered" data-certainty="unanswered">no price agreed</span>
+                          }
+                        </span>
+                        @if (d.billable) {
+                          <button
+                            type="button"
+                            class="buyers-change"
+                            [attr.data-role]="'price-' + d.id"
+                            [attr.aria-label]="'Change rate for ' + d.name"
+                            (click)="openPrice(d)"
+                          >Change</button>
+                        }
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (paging.result(); as pg) {
+              <app-pagination
+                label="Buyers"
+                [page]="pg.page"
+                [pageSize]="pg.pageSize"
+                [total]="pg.totalItems"
+                [disabled]="paging.loading()"
+                (pageChange)="paging.url.set({ page: '' + $event })"
+                (sizeChange)="paging.url.set({ pageSize: '' + $event, page: '1' })"
+              />
+            }
+          </div>
+        }
+      }
+
+      <!-- change who the sheet asks about ------------------------------- -->
+      @if (changingSheet(); as d) {
+        <form
+          [appWriteLock]="sheetState"
+          appCard
+          class="space-y-3"
+          data-role="sheet-form"
+          id="buyer-sheet"
+          (submit)="submitSheet($event)"
+        >
+          <h3 appSectionHeading>When is {{ d.name }} expected?</h3>
+          <app-chip-group
+            name="new-standing"
+            label="When they are expected"
+            [options]="standingChips"
+            [value]="newChoice()"
+            (changed)="newChoice.set($any($event))"
+          />
+          <p appHelp size="xs" data-role="sheet-note">
+            Milk and money already recorded stay as they are. Past sheets are counted by the new
+            setting too, so an old session can become complete or incomplete.
+          </p>
+
+          @if (sheetState.formError([]); as e) {
+            <p appErrorPanel data-role="sheet-error">{{ e }}</p>
+          }
+
+          <div class="flex gap-2">
+            @if (session.ready()) {
+              <button
+                type="submit"
+                data-role="sheet-submit"
+                [appButtonDisabled]="!canChangeSheet()"
+                appButton
+                [busy]="sheetState.submitting()"
+              >
+                Save
+              </button>
+            } @else {
+              <app-session-required what="this change" />
+            }
+            <button
+              type="button"
+              data-role="sheet-cancel"
+              (click)="closeSheet()"
+              class="rounded-xl border border-line px-4 py-2 text-sm text-content-secondary"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      }
+
+      <!-- change a rate ------------------------------------------------- -->
+      @if (pricing(); as d) {
+        <form
+          [appWriteLock]="priceState"
+          appCard
+          class="space-y-3"
+          data-role="price-form"
+          (submit)="submitPrice($event)"
+        >
+          <h3 appSectionHeading>Rate for {{ d.name }}</h3>
+
+          <div class="flex flex-wrap items-end gap-3">
+            <label class="block">
+              <span appFieldLabel>Amount (Rs)</span>
+              <input
+                data-role="price-amount"
+                inputmode="decimal"
+                [value]="priceAmount()"
+                (input)="priceAmount.set($any($event.target).value)"
+                appInput
+                class="w-32"
+              />
+            </label>
+            <span class="pb-2 text-sm text-content-muted">per</span>
+            <label class="block">
+              <span appFieldLabel>Litres</span>
+              <input
+                data-role="price-unit"
+                inputmode="decimal"
+                [value]="priceUnit()"
+                (input)="priceUnit.set($any($event.target).value)"
+                appInput
+                class="w-24"
+              />
+            </label>
+            <label class="block">
+              <span appFieldLabel>From</span>
+              <input
+                type="date"
+                data-role="price-from"
+                [value]="priceFrom()"
+                (change)="priceFrom.set($any($event.target).value)"
+                appInput
+              />
+            </label>
+          </div>
+
+          <!-- SHOWN BACK, never typed. Where a factor-of-forty slip surfaces. -->
+          <p appHelp size="xs" data-role="price-preview">
+            @if (pricePreview(); as p) {
+              Will be recorded as <strong>{{ p.rate }}</strong> — that is {{ p.perLitre }}.
+            } @else {
+              Enter an amount and the litres it covers.
+            }
+          </p>
+          <p appHelp size="xs" tone="subtle" data-role="price-note">
+            A rate change is a new agreement from that date. Milk already dispatched keeps the rate
+            it was billed at — changing this never re-prices what is already recorded.
+          </p>
+
+          @if (priceState.formError([]); as e) {
+            <p appErrorPanel data-role="price-error">{{ e }}</p>
+          }
+
+          <div class="flex gap-2">
+            @if (session.ready()) {
+              <button
+                type="submit"
+                data-role="price-submit"
+                [appButtonDisabled]="pricePreview() === null || priceState.submitting()"
+                appButton
+                [busy]="priceState.submitting()"
+              >
+                Agree this rate
+              </button>
+            } @else {
+              <app-session-required what="a rate" />
+            }
+            <button
+              type="button"
+              data-role="price-cancel"
+              (click)="closeInline()"
+              class="rounded-xl border border-line px-4 py-2 text-sm text-content-secondary"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      }
+
+
+    </div>
+
+    </div>
+
+<ng-template #addForm>
+      <!-- add a destination ---------------------------------------------- -->
+      <form
+        [appWriteLock]="addState"
+        appCard
+        class="space-y-3"
+        data-role="add-form"
+        id="buyer-add"
+        (submit)="submitDestination($event)"
+      >
+        <h3 appSectionHeading>Add a buyer</h3>
+
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="block">
+            <span appFieldLabel>Name</span>
+            <input
+              data-role="name"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+              appInput
+              class="w-56"
+            />
+          </label>
+          <div>
+            <div appFieldLabel inline>Kind</div>
+            <app-chip-group
+              name="kind"
+              label="Kind"
+              [options]="kindChips"
+              [value]="kind()"
+              (changed)="setKind($any($event))"
+            />
+          </div>
+          <label class="block">
+            <span appFieldLabel>Buying since</span>
+            <input
+              type="date"
+              data-role="started-on"
+              [value]="startedOn()"
+              (change)="startedOn.set($any($event.target).value)"
+              appInput
+            />
+          </label>
+        </div>
+
+        <div>
+          <div appFieldLabel inline>On every sheet?</div>
+          <app-chip-group
+            name="standing"
+            label="On every sheet"
+            [options]="standingChips"
+            [value]="standing()"
+            (changed)="standing.set($any($event))"
+          />
+          <!-- NOT defaulted: it decides whether the sheet demands an answer,
+               which is a question about how the farm works rather than a fact
+               about the buyer. -->
+          <p appHelp size="xs" class="mt-1" data-role="standing-help">
+            <strong>Every session</strong> for someone who is always accounted for — the dodhi, the
+            house. <strong>Morning only</strong> or <strong>evening only</strong> for someone who
+            always comes to that one: the other sheet offers them but never asks.
+            <strong>Only when they come</strong> for a neighbour who takes surplus: they will never
+            be marked absent, so nothing trains anyone to click past the sheet.
+          </p>
+        </div>
+
+        @if (kind() === 'home') {
+          <p
+            class="rounded-lg bg-surface-page px-3 py-2 text-xs text-content-secondary"
+            data-role="home-note"
+          >
+            Milk kept at home is never billed and can never carry a price or a payment. Recording it
+            is what keeps it out of the unexplained gap.
+          </p>
+        }
+
+        @if (addState.formError([]); as e) {
+          <p appErrorPanel data-role="add-error">{{ e }}</p>
+        }
+
+        @if (session.ready()) {
+          <button
+            type="submit"
+            data-role="add-submit"
+            [appButtonDisabled]="!canAdd()"
+            appButton
+            [busy]="addState.submitting()"
+          >
+            Add buyer
+          </button>
+        } @else {
+          <app-session-required what="a buyer" />
+        }
+      </form>
+</ng-template>

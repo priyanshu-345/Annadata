@@ -1,0 +1,441 @@
+<form
+  data-page-layout="review"
+  [appWriteLock]="state"
+  class="entry-sheet milk-sheet"
+  (submit)="onSubmit($event)"
+>
+  <header class="milk-head">
+    <div class="min-w-0">
+      <h2 appPageHeading data-role="title">{{ sessionWord() }} dispatch</h2>
+      <p appHelp class="mt-1">
+        Where this session's milk went, sold and kept. Everyone expected this session needs an
+        answer; anyone else only if they came.
+      </p>
+    </div>
+    <div class="milk-head-side">
+      @if (sheet(); as s) {
+        @if (s.standing.length) {
+          <span class="milk-status" [attr.data-state]="statusTone()" data-role="status">{{ statusText() }}</span>
+        }
+      }
+      <a appTextLink tone="strong" class="text-sm" routerLink="/milk/dispatch" [queryParams]="{ on: on(), session: session() }" data-role="week-link">Whole week</a>
+      <!-- A new tab, so a half-filled sheet is never lost to a rate change. -->
+      <a class="milk-ext" routerLink="/milk/buyers" target="_blank" rel="noopener" data-role="buyers-link"
+        >Buyers and rates
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3 7.5 8.5M11.5 9.5V13h-8.5V4.5H7" /></svg
+        ><span class="sr-only"> (opens in a new tab)</span></a
+      >
+    </div>
+  </header>
+
+  <div class="milk-bar">
+    <app-milk-session-nav
+      [on]="on()"
+      [session]="session()"
+      [disabled]="state.submitting()"
+      (changed)="setSlot($event)"
+    />
+    <div class="milk-by">
+      <app-identifier-input
+        [help]="savedBy().several ? severalNames : 'Who handed the milk over, if you know.'"
+        field="observed_by"
+        label="Handed over by"
+        [value]="handedBy()"
+        [suggestions]="identifiers.values().observed_by"
+        (changed)="setHandedBy($event)"
+      />
+    </div>
+  </div>
+
+      @if (loadError(); as e) {
+        <p appErrorPanel size="lg" data-role="load-error">{{ e }}</p>
+      } @else if (sheet(); as s) {
+        @if (s.standing.length === 0 && s.occasional.length === 0) {
+          <p appCard empty data-role="nobody">
+            Nobody was taking milk on {{ dayText(s.occurred_on) }}.
+            <a routerLink="/milk/buyers" appTextLink tone="strong">Add a buyer</a>
+            — and add the house too, so milk kept at home is on the record rather than in the gap.
+          </p>
+        } @else {
+          <!-- MILK IN, BEFORE MILK OUT. The production figure used to sit at
+               the bottom beside "Out", far from where anyone reads first, and
+               nothing linked back to the milking it came from. -->
+          <section class="milk-balance" data-role="balance-strip" aria-label="Milk this session">
+            <span data-role="produced">
+              <span class="text-content-muted">Milked </span>
+              <span class="font-mono font-semibold text-content-heading">{{ s.produced.measured_litres }}</span><span class="font-semibold text-content-heading"> L</span>
+              <span class="text-content-muted">
+                from {{ s.produced.measured }} measured{{ s.produced.not_measured > 0 ? ' · ' + s.produced.not_measured + ' milked but not weighed' : '' }}</span
+              >
+            </span>
+            <span data-role="out-top">
+              <span class="text-content-muted">Out so far </span>
+              <span class="font-mono font-semibold text-content-heading">{{ totalLitres() }}</span><span class="font-semibold text-content-heading"> L</span>
+            </span>
+            <a
+              appTextLink
+              routerLink="/milk/milking"
+              [queryParams]="{ on: s.occurred_on, session: s.session }"
+              data-role="to-milking"
+              >{{ sessionWord() }} milking</a
+            >
+          </section>
+
+          <!-- Not an alert. See the comment on producedNote(). -->
+          @if (producedNote(); as note) {
+            <p class="milk-note" data-role="produced-note">{{ note }}</p>
+          }
+
+          <!-- MILK THAT MAY NOT BE SOLD, named on the sheet where it is sold.
+               Read from the same session's roster; if that read fails the
+               sheet still works and simply says nothing here. -->
+          @if (notForSale().length) {
+            <section class="milk-hold" data-role="not-for-sale" aria-labelledby="hold-title">
+              <p id="hold-title" class="font-semibold">Not for sale this session</p>
+              <ul>
+                @for (h of notForSale(); track h.animal) {
+                  <li>{{ h.animal }}{{ h.name ? ' ' + h.name : '' }} · {{ h.until }}</li>
+                }
+              </ul>
+              <p class="text-sm">Keep her milk out of what goes to buyers. Home use is a separate decision.</p>
+            </section>
+          }
+
+          <!-- MUST be answered. Nobody may be: every buyer can be one who comes to
+               the other session, or only when they like. -->
+          @if (s.standing.length === 0) {
+            <p appHelp data-role="nobody-expected">
+              Nobody is expected this {{ s.session }}. Record anyone who came below.
+            </p>
+          } @else {
+          <div appScrollRegion="Standing dispatch quantities" class="milk-table">
+            <div class="milk-group-head" data-role="standing-head">
+              <h3>Expected this {{ s.session }}</h3>
+              <span>leave none of these unanswered</span>
+            </div>
+            <table class="entry-table w-full text-left text-sm">
+              <thead>
+                <tr>
+                  <th scope="col" appCell>Goes to</th>
+                  <th scope="col" appCell numeric nowrap>
+                    Yesterday {{ s.previous_session.session }}
+                  </th>
+                  <th scope="col" appCell numeric nowrap>Rate</th>
+                  <th scope="col" appCell>Litres</th>
+                  <th scope="col" appCell numeric>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  row of s.standing.slice(tableOffset(), tableOffset() + tableSize());
+                  track row.destination_id;
+                  let i = $index
+                ) {
+                  <!-- The standing rows are the ones the header calls "leave
+                       none of these unanswered", so they are exactly §3.2's
+                       case: a destination lost in the sheet, findable at row
+                       scale. The occasional rows below take no such treatment --
+                       "nothing to answer here" is their own header. -->
+                  <tr
+                    appRowDivider
+                    [attr.data-row]="row.destination_id"
+                    [unanswered]="draft(row.destination_id).status === null"
+                    [attr.data-certainty]="
+                      draft(row.destination_id).status === null ? 'unanswered' : null
+                    "
+                  >
+                    <td appCell density="compact" nowrap>
+                      @if (draft(row.destination_id).status === null) {
+                        <span class="mobile-entry-label">Not answered</span>
+                      }
+                      <span class="text-content-heading">{{ row.name }}</span>
+                      @if (!row.billable) {
+                        <span appBadge class="ml-2 whitespace-nowrap" data-role="not-billed"
+                          >kept, not sold</span
+                        >
+                      }
+                    </td>
+                    <td appCell density="compact" numeric tone="secondary" data-role="previous">
+                      <span class="mobile-entry-label"
+                        >Yesterday {{ s.previous_session.session }}:
+                      </span>
+                      <span
+                        [appCertainty]="previousState(row)"
+                        [attr.data-certainty]="previousState(row)"
+                        >{{ previousText(row) }}</span
+                      >
+                    </td>
+                    <!-- Right-aligned but NOT numeric, and that is what keeps this
+                         sheet its original height.
+
+                         "Rs 7,000.00 / 40 L" is a composite rate label, identical in
+                         every row -- not a column of digits anybody scans down. Given
+                         the numeric prop it was monospaced, and mono is wider: table
+                         layout took the width back off the litres cell, whose wrapping
+                         flex row then dropped the "already saved" note onto a second
+                         line and grew the sheet 48px. Alignment without the face costs
+                         nothing and gives nothing up, because there is nothing here to
+                         align against.
+
+                         The AMOUNT column next door keeps numeric and keeps mono. It
+                         is a real figure column -- rupees, section 4 -- and it is the
+                         reason the litres cell is tighter than it was. It fits. -->
+                    <td
+                      appCell
+                      density="compact"
+                      nowrap
+                      small
+                      tone="muted"
+                      class="text-right"
+                      data-role="rate"
+                    >
+                      <span class="mobile-entry-label">Rate: </span>
+                      @if (rateState(row); as st) {
+                        <span [appCertainty]="st" [attr.data-certainty]="st">{{
+                          rateText(row)
+                        }}</span>
+                      } @else {
+                        {{ rateText(row) }}
+                      }
+                    </td>
+                    <td appCell density="compact" class="entry-answer">
+                      <label
+                        class="mobile-entry-label"
+                        [attr.for]="'quantity-' + row.destination_id"
+                        >Litres for {{ row.name }}</label
+                      >
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="input-group"><input
+                          #cell
+                          appInput
+                          [id]="'quantity-' + row.destination_id"
+                          [attr.aria-label]="
+                            'Litres for ' + row.name + ' — ' + on() + ' ' + session()
+                          "
+                          [attr.data-role]="'litres-' + row.destination_id"
+                          inputmode="decimal"
+                          [value]="draft(row.destination_id).litres"
+                          (input)="typeLitres(row.destination_id, $any($event.target).value)"
+                          (keydown)="onKey($event, i + tableOffset())"
+                          class="w-24 text-right font-mono tabular-nums rounded-lg border border-line px-2 py-1 text-sm disabled:bg-surface-page"
+                        /><span class="input-unit" aria-hidden="true">L</span></span>
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Nothing taken by ' + row.name"
+                          [attr.aria-pressed]="draft(row.destination_id).status === 'none'"
+                          [attr.data-role]="'none-' + row.destination_id"
+                          (click)="markNone(row.destination_id)"
+                          [class]="noneClass(row.destination_id)"
+                        >
+                          nothing taken
+                        </button>
+                        @if (draft(row.destination_id).status === 'none') {
+                          <input
+                            [attr.aria-label]="'Reason nothing taken by ' + row.name"
+                            [attr.data-role]="'reason-' + row.destination_id"
+                            [value]="draft(row.destination_id).reason"
+                            (input)="setReason(row.destination_id, $any($event.target).value)"
+                            placeholder="why (optional)"
+                            class="w-44 rounded-lg border border-line px-2 py-1 text-sm"
+                          />
+                        }
+                        @if (row.existing) {
+                          <span
+                            class="text-xs italic text-content-subtle"
+                            [attr.data-role]="'saved-' + row.destination_id"
+                            >saved before</span
+                          >
+                        }
+                      </div>
+                    </td>
+                    <td
+                      appCell
+                      density="compact"
+                      numeric
+                      tone="secondary"
+                      [attr.data-role]="'amount-' + row.destination_id"
+                    >
+                      <span class="mobile-entry-label">Amount: </span>
+                      <span
+                        [appCertainty]="amountState(row)"
+                        [attr.data-certainty]="amountState(row)"
+                        >{{ amountText(row) }}</span
+                      >
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <app-pagination
+              label="Standing destinations"
+              [page]="tablePage()"
+              [pageSize]="tableSize()"
+              [total]="s.standing.length"
+              (pageChange)="tablePage.set($event)"
+              (sizeChange)="tableSize.set($event); tablePage.set(1); occasionalPage.set(1)"
+            />
+            @if (pageError()) {
+              <p role="alert" class="p-3">{{ pageError() }}</p>
+            }
+          </div>
+          }
+
+          <!-- OFFERED, never required -->
+          @if (s.occasional.length > 0) {
+            <div appScrollRegion="Occasional dispatch quantities" class="milk-table milk-table-optional">
+              <div class="milk-group-head" data-role="occasional-head">
+                <h3>Only if they came</h3>
+                <span>nothing to answer here</span>
+              </div>
+              <table class="entry-table w-full text-left text-sm">
+                <tbody>
+                  @for (
+                    row of s.occasional.slice(
+                      (occasionalPage() - 1) * tableSize(),
+                      occasionalPage() * tableSize()
+                    );
+                    track row.destination_id
+                  ) {
+                    <tr appRowDivider [attr.data-row]="row.destination_id">
+                      <td appCell density="compact" tone="heading">
+                        {{ row.name }}
+                        @if (rateState(row); as st) {
+                          <span
+                            class="ml-2 text-xs"
+                            [appCertainty]="st"
+                            [attr.data-certainty]="st"
+                            data-role="rate"
+                            >{{ rateText(row) }}</span
+                          >
+                        } @else {
+                          <span class="ml-2 text-xs text-content-subtle" data-role="rate">{{
+                            rateText(row)
+                          }}</span>
+                        }
+                      </td>
+                      <td appCell density="compact" class="entry-answer">
+                        @if (draft(row.destination_id).status === null) {
+                          <button
+                            type="button"
+                            [attr.aria-label]="'Record milk taken by ' + row.name"
+                            [attr.data-role]="'add-' + row.destination_id"
+                            (click)="addOccasional(row.destination_id)"
+                            class="rounded-lg border border-line bg-surface-raised px-2 py-1 text-xs text-content-secondary hover:border-line-strong"
+                          >
+                            they took some
+                          </button>
+                          @if (row.existing) {
+                            <span
+                              class="ml-2 text-xs italic text-content-subtle"
+                              [attr.data-role]="'will-remove-' + row.destination_id"
+                              >saved before, removed when you save</span
+                            >
+                          }
+                        } @else {
+                          <label
+                            class="mobile-entry-label"
+                            [attr.for]="'quantity-' + row.destination_id"
+                            >Litres for {{ row.name }}</label
+                          >
+                          <div class="flex items-center gap-2">
+                            <span class="input-group"><input
+                              appInput
+                              [id]="'quantity-' + row.destination_id"
+                              [attr.aria-label]="
+                                'Litres for ' + row.name + ' — ' + on() + ' ' + session()
+                              "
+                              [attr.data-role]="'litres-' + row.destination_id"
+                              inputmode="decimal"
+                              [value]="draft(row.destination_id).litres"
+                              (input)="typeLitres(row.destination_id, $any($event.target).value)"
+                              class="w-24 text-right font-mono tabular-nums rounded-lg border border-line px-2 py-1 text-sm"
+                            /><span class="input-unit" aria-hidden="true">L</span></span>
+                            <span
+                              class="text-sm"
+                              [appCertainty]="amountState(row)"
+                              [attr.data-certainty]="amountState(row)"
+                              [attr.data-role]="'amount-' + row.destination_id"
+                              >{{ amountText(row) }}</span
+                            >
+                            <button
+                              type="button"
+                              [attr.aria-label]="'Did not come: ' + row.name"
+                              [attr.data-role]="'remove-' + row.destination_id"
+                              (click)="removeOccasional(row.destination_id)"
+                              class="text-xs text-content-subtle underline hover:text-content-secondary"
+                            >
+                              didn't come
+                            </button>
+                          </div>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <app-pagination
+                label="Occasional destinations"
+                [page]="occasionalPage()"
+                [pageSize]="tableSize()"
+                [total]="s.occasional.length"
+                (pageChange)="occasionalPage.set($event)"
+                (sizeChange)="tableSize.set($event); tablePage.set(1); occasionalPage.set(1)"
+              />
+            </div>
+          }
+
+        }
+      } @else {
+        <p appHelp data-role="loading">Loading…</p>
+      }
+
+      @if (state.formError([]); as e) {
+        <p appErrorPanel data-role="error-form">{{ e }}</p>
+      }
+
+      <!-- ONE FOOTER: progress, what is going out, and the save. -->
+      <div appSummaryBar class="entry-save-bar milk-foot">
+        <div class="milk-foot-facts">
+          <span data-role="resolved">
+            <span class="font-medium text-content-primary"
+              >{{ answered() }} of {{ sheet()?.standing?.length || 0 }}</span
+            >
+            <span class="text-content-muted">
+              answered<span class="sr-only"> required destinations</span></span
+            >
+          </span>
+          <span data-role="out">
+            <span class="text-content-muted">Out </span>
+            <span class="font-mono font-medium text-content-primary">{{ totalLitres() }}</span><span class="text-content-primary"> L</span>
+            <span class="text-content-muted"> · billed </span>
+            <span class="font-mono font-medium text-content-primary">{{ totalAmount() }}</span>
+          </span>
+          @if (blockedReason(); as b) {
+            <span class="milk-blocked">
+              <span appHelp data-role="blocked" id="dispatch-submit-reason">{{ b }}</span>
+              @if (untouchedStanding().length) {
+                <button type="button" class="milk-jump" data-role="first-unanswered" (click)="showUnanswered()">
+                  Go to the first
+                </button>
+              }
+            </span>
+          }
+        </div>
+        <div class="milk-foot-actions">
+          @if (session_.ready()) {
+            <button
+              type="submit"
+              data-role="submit"
+              [appButtonDisabled]="!canSubmit()"
+              appButton
+              reason="dispatch-submit-reason"
+              [busy]="state.submitting()"
+            >
+              Save session
+            </button>
+          } @else {
+            <app-session-required what="this session" />
+          }
+        </div>
+      </div>
+</form>

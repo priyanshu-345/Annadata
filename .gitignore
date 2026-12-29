@@ -54,3 +54,8 @@ android-app/build/
 android-app/debug.keystore
 *.idsig
 
+
+# Ignore nested .env files inside integrated repos
+backend/integrations/**/.env
+backend/integrations/**/.env.*
+!backend/integrations/**/.env.example

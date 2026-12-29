@@ -1,0 +1,156 @@
+
+    <div data-page-layout="review">
+    @if (loadError(); as e) {
+      <p appErrorPanel size="lg" data-role="load-error">{{ e }}</p>
+    } @else if (detail(); as d) {
+      <div class="mx-auto  space-y-5">
+        <nav class="detail-nav" aria-label="Animals">
+          <a appTextLink routerLink="/animals" data-role="back-to-animals">Back to animals</a>
+          <span class="flex gap-3">
+            @if (neighbours().prev; as p) { <a appTextLink [routerLink]="['/animals', p]" data-role="prev-animal">Previous · {{ p }}</a> }
+            @if (neighbours().next; as n) { <a appTextLink [routerLink]="['/animals', n]" data-role="next-animal">Next · {{ n }}</a> }
+          </span>
+        </nav>
+
+        <header class="detail-head">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 class="font-mono text-2xl font-semibold text-content-primary" data-role="serial">{{ d.animal.id }}</h2>
+            @if (d.animal.name) { <span class="text-xl text-content-heading">{{ d.animal.name }}</span> }
+            <!-- The farm's word, with the stored enum on hover. -->
+            <span appBadge [tone]="d.status?.status === 'departed' ? 'ended' : 'neutral'" data-role="status"
+              [title]="d.status ? 'stored as ' + d.status.status : ''">{{ stage(d) }}</span>
+            @if (d.reproduction; as r) {
+              <span appBadge [tone]="reproTone(r.state)" data-role="reproduction">{{ reproLabel(r.state) }}</span>
+              <span appQualifier data-role="reproduction-basis">{{ basisWord(r.basis) }}</span>
+            }
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a appButton variant="secondary" [routerLink]="['/animals', d.animal.id, 'report']">Lifetime report</a>
+            <a appButton variant="secondary" routerLink="/animals/health" [queryParams]="{ animal: d.animal.id }">Health records</a>
+          </div>
+        </header>
+
+        <!-- The animal at a glance, then what is open for her right now. -->
+        <dl class="facts" data-role="facts">
+          <div><dt>Born</dt>
+            <dd data-role="birth">
+              @if (born(d); as b) {
+                @if (b.state === 'no-record') {
+                  <span appCertainty="no-record" data-certainty="no-record">unknown</span>
+                } @else {
+                  <span [appCertainty]="b.state" [attr.data-certainty]="b.state">{{ b.figure }}</span>
+                  @if (b.qualifier) { <span appQualifier>{{ b.qualifier }}</span> }
+                }
+              }
+            </dd>
+          </div>
+          <div><dt>Calvings</dt>
+            <dd data-role="parity"><span [appCertainty]="(d.status?.parity ?? null) === null ? 'no-record' : 'known'">{{ d.status?.parity ?? noRecord }}</span></dd>
+          </div>
+          <div><dt>Last calving</dt>
+            <dd>@if (lastCalving(d); as c) { <span [appCertainty]="c.state">{{ c.figure }}</span>@if (c.qualifier) { <span appQualifier>{{ c.qualifier }}</span> } } @else { <span class="text-content-muted">None recorded</span> }</dd>
+          </div>
+          <div><dt>Sex</dt><dd>{{ d.animal.sex === 'female' ? 'Female' : 'Male' }}</dd></div>
+          <div><dt>Origin</dt><dd>{{ origin(d) }}</dd></div>
+          <div><dt>Tag · post</dt><dd>{{ d.animal.tag_no || '—' }} · {{ d.animal.post_no || '—' }}</dd></div>
+        </dl>
+
+        @if (milkWithdrawals().length || openTasks().length || d.breeding_tasks.length) {
+          <section class="open-now" aria-label="Open for this animal" data-role="open-now">
+            @for (w of milkWithdrawals(); track $index) {
+              <p class="open-item is-danger"><span appBadge tone="danger">Not for sale</span>
+                Milk withdrawal{{ w.product_name ? ' · ' + w.product_name : '' }}, {{ withdrawalWhen(w.until) }}</p>
+            }
+            @for (t of openTasks(); track t.id) {
+              <p class="open-item"><span appBadge [tone]="t.standing === 'overdue' ? 'danger' : 'warning'">{{ t.standing === 'overdue' ? 'Overdue' : 'Due today' }}</span>
+                <a appTextLink routerLink="/animals/health" [queryParams]="{ animal: d.animal.id, task: t.id }" data-role="open-task">{{ t['instructions'] || t.kind }}</a></p>
+            }
+            @if (milkWithdrawals().length || openTasks().length) {
+              <a appTextLink tone="strong" routerLink="/animals/health" [queryParams]="{ animal: d.animal.id }">Open in Health</a>
+            }
+            @if (d.breeding_tasks.length) {
+              @for (t of d.breeding_tasks; track t.kind) {
+                <p class="open-item"><span appBadge [tone]="t.standing === 'overdue' ? 'danger' : 'warning'">{{ t.standing === 'overdue' ? 'Overdue' : 'Due' }}</span>
+                  <a appTextLink routerLink="/animals/breeding" [queryParams]="{ animal: d.animal.id }" data-role="open-breeding-task">{{ breedingTaskLabel(t.kind) }}</a></p>
+              }
+              <a appTextLink tone="strong" routerLink="/animals/breeding" [queryParams]="{ animal: d.animal.id }">Open in Breeding</a>
+            }
+          </section>
+        }
+
+        <div appTabBar class="detail-tabs" aria-label="Record">
+          @for (t of tabs(); track t.id) {
+            <button type="button" role="tab" [attr.data-tab]="t.id" [attr.aria-selected]="current() === t.id" [attr.tabindex]="current() === t.id ? 0 : -1" (click)="selectTab(t.id)">{{ t.label }}</button>
+          }
+        </div>
+
+        @switch (current()) {
+          @case ('events') {
+            <app-event-list [events]="d.events" [newestFirst]="true" [correct]="d.breeding_entry ? correctEvent : null" />
+          }
+          @case ('breeding') {
+            <section data-role="breeding-tab" class="space-y-4">
+              @if (d.reproduction; as r) {
+                <div class="space-y-2" data-role="this-pregnancy">
+                  <h3 class="text-sm font-medium text-content-heading">This pregnancy</h3>
+                  <p class="flex flex-wrap items-center gap-2">
+                    <span appBadge [tone]="reproTone(r.state)">{{ reproLabel(r.state) }}</span>
+                    <span appQualifier>{{ basisWord(r.basis) }}</span>
+                  </p>
+                  @if (readable(r.service.occurred_on, r.service.date_precision); as s) {
+                    <p data-role="service">Served <span [appCertainty]="s.state">{{ s.figure }}</span>@if (s.qualifier) { <span appQualifier>{{ s.qualifier }}</span> } · {{ serviceWord(r.service.service_type) }}</p>
+                  }
+                  <p data-role="day">{{ dayRange(r) }} as of {{ readable(r.as_of).figure }}</p>
+                  @if (r.window; as w) {
+                    <p data-role="window"><span appCertainty="approximate">Calving window {{ readable(w.opens_on).figure }} to {{ readable(w.closes_on).figure }}</span></p>
+                  }
+                  @if (r.latest_check; as c) {
+                    <p data-role="latest-check">{{ methodWord(c.method) }} · {{ c.result === 'positive' ? 'Pregnant' : 'Not pregnant' }} · day {{ c.day }}@if (!c.reliable) { <span appQualifier>not relied on yet</span> }</p>
+                  }
+                </div>
+                @for (n of d.reproduction_notes; track $index) {
+                  <p data-role="note"><span appQualifier>Note</span> {{ n.text }}</p>
+                }
+                @if (r.conception_latest !== r.conception_earliest) {
+                  <p appHelp data-role="range-note">She could have conceived on any day from {{ readable(r.conception_earliest).figure }} to {{ readable(r.conception_latest).figure }}. Every date worked out from this service is a range.</p>
+                }
+                @if (r.ambiguous_attribution) {
+                  <p appHelp data-role="ambiguous-note">{{ r.services_in_case }} services count as one case here; nothing recorded between them rules one out.</p>
+                }
+              } @else if (d.breeding_entry) {
+                <p appHelp data-role="no-service">No service recorded.</p>
+              }
+              @if (d.breeding_entry) {
+                @if (d.reproduction?.state === 'lost' && d.reproduction.basis === 'inferred') {
+                  <p><button appButton variant="secondary" type="button" data-role="record-loss" (click)="recordLoss()">Record a loss</button></p>
+                }
+                @for (f of [breedingForm()]; track f.n) {
+                  <app-breeding-form [animalId]="d.animal.id" [initialKind]="f.kind" [correcting]="f.correcting" [saved]="onSaved" />
+                }
+              } @else {
+                <p appHelp data-role="entry-closed">She has left the herd, so breeding entry is closed here. Her services stay on the Timeline.</p>
+              }
+            </section>
+          }
+          @case ('add-event') {
+            <app-event-form [animalId]="d.animal.id" [saved]="onSaved" />
+          }
+          @case ('details') {
+            <app-details-form [detail]="d" [saved]="onSaved" />
+          }
+          @case ('correct') {
+            <app-correction-form [events]="d.events" [done]="onCorrected" />
+            <div class="mt-5">
+              <h3 class="mb-2 text-sm font-medium text-content-heading">
+                The record as it stands — check the correction reads the way you meant
+              </h3>
+              <app-event-list [events]="d.events" />
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <p appHelp data-role="loading">Loading…</p>
+    }
+
+    </div>

@@ -1,0 +1,40 @@
+{
+  "name": "dairy-360",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AI agent for dairy farm management (read/write tool split with human-in-the-loop confirmation).",
+  "license": "MIT",
+  "workspaces": [
+    "shared",
+    "server",
+    "web-angular"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w shared",
+    "seed": "npm run seed -w server",
+    "clean:web-deps-cache": "rm -rf web-angular/.angular/cache/*/web-angular/vite/deps",
+    "predev": "npm run clean:web-deps-cache",
+    "dev": "npm run build:shared && concurrently -n server,angular -c blue,red \"npm run dev -w server\" \"npm run start -w web-angular\"",
+    "predev:angular": "npm run clean:web-deps-cache",
+    "dev:angular": "npm run build:shared && concurrently -n server,angular -c blue,red \"npm run dev -w server\" \"npm run start -w web-angular\"",
+    "build:angular": "npm run build:shared && npm run build -w web-angular",
+    "typecheck": "npm run build:shared && npm run typecheck -w server",
+    "check:templates": "node scripts/check-templates.mjs",
+    "_verify_note": "Template and contrast gates are documented in docs/guides/testing.md. Screenshots require a current production build and memory harness; see docs/guides/development.md.",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "shots": "node scripts/shoot-screens.mjs",
+    "_harness_note": "harness:app uses synthetic memory-only registry data, not the persistent server or demo seed. See docs/guides/development.md.",
+    "preharness:app": "npm run clean:web-deps-cache",
+    "harness:app": "npm run build:shared && concurrently -n harness,seed,angular -c blue,green,red \"npm run registry:harness -w server -- --port=6400 --empty\" \"node scripts/harness-seed.mjs --wait=90\" \"npm run start -w web-angular\"",
+    "harness:seed": "node scripts/harness-seed.mjs",
+    "harness:serve": "node scripts/serve-built.mjs",
+    "preharness:analytics": "npm run clean:web-deps-cache",
+    "harness:analytics": "npm run build:shared && concurrently -n harness,angular -c blue,red \"npm run registry:harness -w server -- --port=6400 --analytics\" \"npm run start -w web-angular\"",
+    "preharness:breeding": "npm run clean:web-deps-cache",
+    "harness:breeding": "npm run build:shared && concurrently -n harness,angular -c blue,red \"npm run registry:harness -w server -- --port=6400 --breeding\" \"npm run start -w web-angular\"",
+    "check:docs": "node --test scripts/check-docs.test.mjs && node scripts/check-docs.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

@@ -1,0 +1,182 @@
+
+    <div class="flex h-full flex-col bg-surface-page text-content-primary">
+      <!-- 21 Tab stops (header, nav, session board, section bar) came before
+           any page content. The first one now skips them. -->
+      <a href="#main" class="skip-link" (click)="skipToContent($event)">Skip to content</a>
+      <header
+        [inert]="assistant.modal() || setupPanel()"
+        class="shell-band bg-shell px-4 text-shell-fg"
+        data-role="shell-band"
+      >
+        <!-- ONE ROW: name, where records go, sections, then the tools. The band
+             was three stacked rows and took a fifth of the screen. The DOM order
+             is the reading order at every width; on a phone the sections sit
+             behind Menu and open below the row. -->
+        <div class="shell-row mx-auto max-w-[1400px]">
+          <h1 class="shell-name">Dairy 360</h1>
+          <app-session-bar mode="storage" />
+          <button appButton variant="secondary" class="mobile-menu-toggle" [attr.aria-label]="'Menu · ' + activeSection().label" [attr.aria-expanded]="menuOpen()" aria-controls="section-navigation" (keydown.escape)="closeMenu($event)" (click)="menuOpen.set(!menuOpen())">Menu<span class="menu-current-section"> · {{ activeSection().label }}</span></button>
+          <nav
+            id="section-navigation"
+            [class.menu-open]="menuOpen()"
+            (keydown.escape)="closeMenu($event)"
+            class="phase7-nav"
+            data-role="nav"
+            aria-label="Sections"
+          >
+            @for (section of sections; track section.label) {
+              <div class="navigation-group">
+              <a
+                [routerLink]="section.path"
+                [class.active]="activeSection().label === section.label"
+                [attr.aria-current]="activeSection().label === section.label ? 'page' : null"
+                [attr.data-role]="section.label === 'Today' ? 'nav-today' : null"
+                >{{ section.label }}</a>
+              @if (menuOpen()) {
+                <div class="mobile-section-links">
+                  @for (view of section.views; track view.path) { <a [routerLink]="view.path" [class.font-semibold]="activeView() === view.path" [attr.aria-current]="activeView() === view.path ? 'page' : null">{{ view.label }}</a> }
+                </div>
+              }
+              </div>
+            }
+          </nav>
+          <div class="shell-utilities">
+            <app-session-bar mode="session" />
+            <button type="button" appTextLink (click)="palette.show()" data-role="search-toggle">
+              Search <kbd>{{ palette.chordLabel }}</kbd>
+            </button>
+            <app-theme-toggle />
+            <button
+              type="button"
+              appTextLink
+              (click)="assistant.toggle()"
+              [attr.aria-expanded]="assistant.open()"
+              aria-controls="assistant-panel"
+              data-role="assistant-toggle"
+            >
+              Assistant
+              @if (pendingApprovals(); as n) {
+                <span class="approval-count" data-role="approval-count"
+                  >{{ n }}<span class="sr-only"> {{ n === 1 ? 'action' : 'actions' }} awaiting your approval</span></span
+                >
+              }
+            </button>
+          </div>
+        </div>
+        <div class="mx-auto max-w-[1400px] pb-2">
+          <app-session-board />
+        </div>
+      </header>
+      <!-- No bar on Today: it held a lone "Start a recording session" button,
+           which now lives in the header on every page. -->
+      <!-- Only sections with views get the bar: Check's Recheck moved into its
+           own header, and the bar left behind was an empty grey band. -->
+      @if (activeSection().views.length) {
+        <div
+          [inert]="assistant.modal() || setupPanel()"
+          class="border-b border-line-subtle bg-surface-sunken px-4"
+          data-role="section-bar"
+        >
+          <div
+            class="mx-auto flex min-h-9 max-w-[1400px] flex-wrap items-center justify-between gap-3"
+          >
+            @if (activeSection().views.length) {
+              <nav class="flex flex-wrap gap-4 text-sm" aria-label="Section views">
+                @for (view of activeSection().views; track view.path) {
+                  <a
+                    [routerLink]="view.path"
+                    data-role="section-view"
+                    [attr.aria-current]="activeView() === view.path ? 'page' : null"
+                    appTextLink
+                    >{{ view.label }}</a
+                  >
+                }
+              </nav>
+            }
+          </div>
+        </div>
+      }
+      <app-command-palette #palette />
+
+      <!-- WHAT JUST HAPPENED, without looking for it.
+           A cleared form is ambiguous: it looks exactly like a form that was
+           never filled in. So the write says which serial it wrote, in a live
+           region a screen reader announces and in a line that persists until
+           the next write replaces it. Not a toast -- an operator who looks up
+           five seconds later should not have to reconstruct it from the herd
+           list.
+           'aria-live="polite"' rather than assertive: it must not interrupt
+           typing, which is the entire activity here. -->
+      <div aria-live="polite" aria-atomic="true" class="sr-only" data-role="write-announce">
+        {{ writeLog.last() }}
+      </div>
+      @if (writeLog.last(); as msg) {
+        <div
+          class="border-b border-writelog-line bg-writelog-bg px-4 py-1.5 text-center text-xs font-medium text-writelog-fg"
+          data-role="write-log"
+        >
+          {{ msg }}
+        </div>
+      }
+
+      <!-- READS ARE FREE; ONLY A SCREEN THAT IS NOTHING BUT A FORM IS GATED.
+
+           This used to be an @if on session.ready() around the whole outlet, so
+           no route rendered until provenance was declared. That was stricter
+           than the rule session.ts states -- "refuses to show any FORM" -- and
+           it charged a toll on the commonest thing anybody does here, which is
+           look something up.
+
+           Two routes are pure write surfaces (/animals/new and
+           /animals/calvings/new): there is nothing on them to browse, so
+           arriving without a session should ask immediately rather than show a
+           form whose submit is a prompt. They declare data.writes === true in
+           app.routes.ts and are gated here.
+
+           Every other screen renders, and its write controls carry
+           <app-session-required> instead of a submit. -->
+      <!-- Requested from a write control: the gate opens ABOVE the screen and
+           the screen STAYS MOUNTED. Swapping the outlet for it would destroy
+           the routed component and take any half-typed figure with it, which is
+           precisely the moment somebody reaches for this. -->
+      @if (setupPanel()) {
+        <!-- A side panel over the page: full height, one scroll, Start always in
+             view. The page behind is dimmed and inert but STAYS MOUNTED, so a
+             half-typed form survives. Escape, the scrim, Close and Cancel all
+             close it, and focus returns to the control that opened it. -->
+        <div class="session-scrim" aria-hidden="true" (click)="session.dismissSetup()"></div>
+        <aside
+          class="session-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="session-panel-title"
+          data-role="session-setup"
+          [inert]="assistant.modal()"
+          (keydown.escape)="session.dismissSetup()"
+        >
+          <app-session-gate [purpose]="session.purpose()" (cancelled)="session.dismissSetup()" />
+        </aside>
+      }
+
+      <!-- B5: reserve the nonmodal desktop dock in the content grid. -->
+      <div class="assistant-layout min-h-0 flex-1" [class.has-assistant]="assistant.open()">
+        <!-- `relative` makes the scroller the containing block, so visually
+             hidden absolute elements (sr-only captions, the chart's keyboard
+             day buttons) stay inside it instead of stretching the document,
+             which let the window scroll past the app into white. -->
+        <main [inert]="assistant.modal() || setupPanel()" class="phase7-content relative flex-1 overflow-y-auto px-4 py-4">
+          @if (writeOnlyRoute() && !session.ready()) {
+            <!-- A page that is nothing but a form asks first, and says what for. -->
+            @if (memory.settled()) {
+              <div class="session-inline">
+                <app-session-gate [dismissible]="false" [purpose]="writeOnlyPurpose()" (cancelled)="leaveWriteOnly()" />
+              </div>
+            }
+          } @else {
+            <router-outlet />
+          }
+        </main>
+
+        <app-assistant-panel />
+      </div>
+    </div>

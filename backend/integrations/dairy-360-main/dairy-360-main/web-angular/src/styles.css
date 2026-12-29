@@ -1,0 +1,1310 @@
+@import "@angular/cdk/overlay-prebuilt.css";
+/* Self-hosted: the app runs on localhost and must not depend on a font CDN. */
+@import "@fontsource-variable/archivo/index.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * THE TOKEN LAYER, RE-POINTED. Phase 4 of docs/UI_SYSTEM.md.
+ *
+ * Two layers now, not three. The `farm` ramp is gone from tailwind.config.js --
+ * nothing referenced it any more -- so these custom properties ARE layer 1, and
+ * the semantic names in the config are layer 2. The indirection did its job and
+ * then collapsed, which is what it was for.
+ *
+ * THIS IS THE COMMIT WHERE THE APP STOPS BEING BEIGE. Phases 1 and 2 were built
+ * to be invisible: phase 1's acceptance was fourteen byte-identical screenshots,
+ * and phase 2's was that nothing moved except the button and cell padding. All
+ * of that existed so this file could be edited once. The greys below are
+ * section 3.1's "Target light" column; the brand is a clay/terracotta accent
+ * that reads as a decision rather than as the colour of old paper.
+ *
+ * WHAT IS DELIBERATELY NOT RE-POINTED:
+ *   - the roles (danger/warning/success). Section 3.2's Light column is already
+ *     today's Tailwind palette, so there is nothing to move.
+ *   - the write-log bar. B3 freezes its contrast until the five-animal trial
+ *     reports, so it keeps its own three tokens at their original values while
+ *     everything around it changes. This is the whole reason it has its own
+ *     tokens rather than the success role's.
+ *
+ * The `<alpha-value>` contract still holds and is still the regression test:
+ * three opacity modifiers exist and all three resolve through these triplets.
+ *
+ * CHANNEL TRIPLETS, NOT HEX, and this is forced rather than chosen.
+ * tailwind.config.js wraps each of these as `rgb(var(--token) / <alpha-value>)`
+ * so that opacity modifiers keep working. Three exist and they are the
+ * regression test for this phase: border-farm-200/60 (confirmation-card),
+ * bg-green-50/40 (destination-detail), bg-farm-50/80 (chat-panel). A hex value
+ * here would make all three emit `rgb(#e6d7b8 / 0.6)`, which is not a colour.
+ *
+ * The same decision has a consequence outside CSS: a getComputedStyle read of
+ * one of these returns `230 215 184`, which Chart.js cannot parse. chart-card's
+ * theme reads must wrap every one in `rgb(...)`. See UI_SYSTEM.md section 3.6.
+ *
+ * NO `.dark` BLOCK YET. That is phase 3, and the dark values in the document
+ * have never been rendered.
+ */
+:root {
+  /* --- surfaces ------------------------------------------------------- */
+  /*
+   * SESSION BOARD (6 Nov 2026 redesign). The neutral ground below carries a
+   * faint green cast so the green shell band belongs to it; the clay accent
+   * is retired. Direction contract: web-angular/.impeccable/surfaces/.
+   */
+  --surface-page: 246 246 243;  /* #F6F6F3 */
+  --surface-raised: 255 255 255;  /* #FFFFFF */
+  --surface-sunken: 237 238 233;  /* #EDEEE9 */
+
+  /* --- text ----------------------------------------------------------- */
+  --text-primary: 20 22 19;  /* #141613 */
+  --text-heading: 20 22 19;  /* #141613 */
+  --text-secondary: 66 70 63;  /* #42463F */
+  --text-muted: 88 92 84;  /* #585C54 */
+  --text-subtle: 95 99 91;  /* #5F635B */
+  --text-disabled: 160 163 155;  /* #A0A39B */
+  --text-on-fill: 255 255 255;  /* #FFFFFF */
+  /* Placeholders carry real hints (date formats), so they meet 4.5:1. */
+  --text-placeholder: 104 108 99;  /* #686C63 */
+
+  /* --- lines ---------------------------------------------------------- */
+  --border-hairline: 237 238 233;  /* #EDEEE9 */
+  --border-subtle: 225 227 220;  /* #E1E3DC */
+  --border-control: 117 122 112; /* #757A70, necessary control boundary */
+  --border-default: 201 204 195;  /* #C9CCC3 */
+  --border-strong: 158 162 152;  /* #9EA298 */
+
+  /* --- the shell band and the session board --------------------------- */
+  --shell-bg: 15 61 46;  /* #0F3D2E */
+  --shell-bg-deep: 11 47 35;  /* #0B2F23 */
+  --shell-fg: 255 255 255;
+  --shell-muted: 185 210 199;  /* #B9D2C7 */
+  --shell-line: 44 106 82;  /* #2C6A52 */
+  --session-lit: 212 167 44;  /* #D4A72C, the current session */
+  --session-lit-fg: 20 22 19;
+  --shell-late: 248 113 113;       /* #F87171, a missed session on the green band */
+  --shell-late-fg: 254 202 202;    /* #FECACA */
+  /* Tags that have to be told apart at a glance: amber asks for an answer, red
+     is solid. The pale role grounds were 1.01 and 1.04:1 against the page. */
+  --tag-due-bg: 247 220 147;       /* #F7DC93 */
+  --tag-due-fg: 92 58 0;           /* #5C3A00 */
+  --tag-danger-bg: 185 28 28;      /* #B91C1C */
+  --tag-danger-fg: 255 255 255;
+  /* Yours, and not saved yet: a changed figure on the week sheet. */
+  --chosen-bg: 220 234 226;        /* #DCEAE2 */
+  --chosen-fg: 15 61 46;           /* #0F3D2E */
+  /*
+   * A STATE, NOT A BRAND FILL. border-farm-600 is the selected chip, the
+   * selected card and the active tab, at 8 sites across chip-group,
+   * calf-picker, correction-form, dispatch-sheet, milking-roster and
+   * animal-detail. It shares a value with --fill-brand today and must not
+   * share a name, or phase 4 cannot move one without the other.
+   */
+  --border-selected: 26 86 64;  /* #1A5640 */
+
+  /* --- brand fill ----------------------------------------------------- */
+  --fill-brand: 26 86 64;  /* #1A5640, the shell green one step lighter */
+  --fill-brand-hover: 15 61 46;  /* #0F3D2E */
+  --fill-brand-disabled: 225 227 220;  /* #E1E3DC */
+  --fill-badge: 237 238 233;  /* #EDEEE9 */
+
+  /* Focus is the ink colour, never amber (which means "due now") and never
+     the selected fill: green on green made the Monitor toggle's ring vanish. */
+  --focus-ring: 20 22 19;  /* #141613 */
+  --divider: 237 238 233;  /* #EDEEE9 */
+
+  /* --- roles ---------------------------------------------------------- */
+  /*
+   * `danger-soft` and `warning-strong` are not decoration. text-red-700 is
+   * pinned by tool-call-chip.spec.ts and cannot be expressed by a danger role
+   * fixed at red-800; text-amber-900 has 13 sites one stop darker than the
+   * role. Keeping danger on red and warning on amber is a design choice
+   * defended on convention -- both spec assertions that look like they pin it
+   * are negative substring checks that pass vacuously once the literals go.
+   */
+  --danger-bg: 254 242 242;             /* red-50    #fef2f2 */
+  --danger-fg: 153 27 27;               /* red-800   #991b1b */
+  --danger-soft: 185 28 28;             /* red-700   #b91c1c */
+  --danger-line: 252 165 165;           /* red-300   #fca5a5 */
+
+  --warning-bg: 255 251 235;            /* amber-50  #fffbeb */
+  --warning-fg: 146 64 14;              /* amber-800 #92400e */
+  --warning-strong: 120 53 15;          /* amber-900 #78350f */
+  --warning-line: 252 211 77;           /* amber-300 #fcd34d */
+
+  --success-bg: 240 253 244;            /* green-50  #f0fdf4 */
+  --success-fg: 22 101 52;              /* green-800 #166534 */
+  --success-line: 134 239 172;          /* green-300 #86efac */
+
+  /* --- the write-log bar ---------------------------------------------- */
+  /*
+   * ITS OWN TOKENS AT ITS OWN VALUES, which is the whole point. The bar is
+   * text-green-900 on green-50 with a green-200 rule; the success role's
+   * foreground is green-800. Mapping the bar onto the role would make it
+   * LIGHTER -- quieter -- and its loudness is exactly what prediction 5 of the
+   * five-animal trial is pre-registered to measure. Held at equal contrast per
+   * B3 of UI_SYSTEM.md section 2: tokenised, not restyled.
+   */
+  --writelog-bg: 240 253 244;           /* green-50  #f0fdf4 */
+  --writelog-fg: 20 83 45;              /* green-900 #14532d */
+  --writelog-line: 187 247 208;         /* green-200 #bbf7d0 */
+
+  /* --- the seven section 3 never named -------------------------------- */
+  /*
+   * Round 2 of the validation found seven colour utilities falling through
+   * sections 3.1-3.5 with nowhere to go. Phase 2 left them literal because
+   * phase 2 implements section 3 as written. Phase 4 cannot: re-pointing the
+   * ramp while a site still says `text-red-900` leaves that site on the OLD
+   * palette, which is how a recolour ends up half-done. So they get names.
+   *
+   * `--danger-strong` and `--success-strong` are one stop darker than their
+   * roles, at 1 and 6 sites -- verification-panel's hardest refusal, and the
+   * "Added BD-0007" panel the three write forms show after a successful save.
+   *
+   * --success-strong AND --writelog-fg HOLD THE SAME VALUE ON PURPOSE, which
+   * is the one place this file wants two names for one number. B3 freezes the
+   * write-log bar's contrast until the trial reports, and the success panels
+   * are not frozen. One token would mean phase 4 could not move either without
+   * moving both -- exactly the coupling B3 exists to prevent.
+   */
+  --danger-strong: 127 29 29;           /* red-900   #7f1d1d */
+  --success-strong: 20 83 45;           /* green-900 #14532d -- see above */
+  --warning-fill: 253 230 138;          /* amber-200 #fde68a, the harness banner */
+  /*
+   * A SOFTER success line than the role's green-300, because two exist.
+   * The three form success panels use green-300; the today board's "nothing
+   * outstanding" panel uses green-200, the same value the write-log bar's rule
+   * holds. Same reasoning as --success-strong above: identical numbers, separate
+   * names, because B3 freezes one of them and not the other.
+   */
+  --success-line-soft: 187 247 208;     /* green-200 #bbf7d0 */
+  --success-dot: 16 185 129;            /* emerald-500 #10b981, tool-call OK */
+  --danger-dot: 239 68 68;              /* red-500   #ef4444, tool-call error */
+  --mark-pending: 168 166 158;  /* #A8A69E */
+
+  /* --- certainty ------------------------------------------------------ */
+  /*
+   * SECTION 3.5 HAS NO PHASE-1 COLUMN, so unlike everything above these are
+   * not simply "today's value" -- there mostly is no today's value. Nothing
+   * consumes them until phase 5, so the layer is still zero-delta either way,
+   * but the provenance differs and should not be forgotten:
+   *
+   *   --certainty-rule    now section 3.5's own value. Its one consumer is the
+   *                       dotted rule under an approximate figure in people-list,
+   *                       which is the one site in the app that moves for a
+   *                       reason other than the re-point.
+   *   --certainty-known   tracks --text-primary, which section 3.5 specifies.
+   *   --certainty-absent  tracks --text-subtle, likewise.
+   *   --certainty-approx  between muted and subtle in light, with >=4.5:1 on
+   *                       all three surfaces; see docs/UI_SYSTEM.md §4.5.
+   *
+   * "Unanswered" deliberately has no token: section 5 assigns it the warning
+   * role, and a second name for one value is how the two drift apart.
+   */
+  --certainty-known: 20 22 19;  /* #141613 */
+  --certainty-approx: 95 99 91;  /* #5F635B */
+  --certainty-rule: 126 130 120;
+  --certainty-absent: 95 99 91;
+  --certainty-no-record: 95 99 91;
+}
+
+/*
+ * DARK. Phase 3 of docs/UI_SYSTEM.md, and the first time these values have been
+ * rendered by anybody -- section 12 listed them as reasoned from the light
+ * palette and perceived-contrast matching, not measured.
+ *
+ * `.dark` on <html>, not a media query, because the toggle is three-way:
+ * system / light / dark, and a persisted choice has to be able to disagree with
+ * the OS. app.ts owns the class and the `color-scheme`; see theme.ts.
+ *
+ * SURFACES DO NOT INVERT SYMMETRICALLY, which is why these are not the light
+ * values flipped. Dark surfaces need less separation than light ones to read as
+ * distinct, so page/raised/sunken sit 8 points apart rather than the 8-and-8
+ * the light set uses -- and `--text-on-fill` goes DARK (#20120A), because the
+ * brand fill lightens to #C88356 and white text on it would fail contrast.
+ *
+ * THE WRITE-LOG BAR MOVES HERE, AND B3 PERMITS IT. B3 freezes the bar's
+ * contrast relative to its surroundings, not its hex: a bar that stayed
+ * #f0fdf4 on a #141413 page would be a white slab. Section 3.4's dark values
+ * are "matched for perceived contrast rather than mapped from the light set",
+ * which is the same instruction. It still has its own three tokens, so it can
+ * still be held independently.
+ */
+.dark {
+  /* --- surfaces --- */
+  /* A green-tinted near-black, not neutral grey: the shell band's ground. */
+  --surface-page: 14 19 17;       /* #0E1311 */
+  --surface-raised: 20 27 24;     /* #141B18 */
+  --surface-sunken: 26 35 31;     /* #1A231F */
+  /* --- text --- */
+  --text-primary: 236 240 235;    /* #ECF0EB */
+  --text-heading: 236 240 235;    /* #ECF0EB */
+  --text-secondary: 195 202 192;  /* #C3CAC0 */
+  --text-muted: 156 165 154;      /* #9CA59A */
+  --text-subtle: 156 165 154;
+  --text-disabled: 86 96 90;      /* #56605A */
+  --text-on-fill: 7 20 14;        /* #07140E */
+  --text-placeholder: 140 150 139; /* #8C968B */
+  /* --- lines --- */
+  --border-hairline: 26 35 31;    /* #1A231F */
+  --border-subtle: 34 45 40;      /* #222D28 */
+  --border-control: 127 140 132;  /* #7F8C84, necessary control boundary */
+  --border-default: 47 59 53;     /* #2F3B35 */
+  --border-strong: 68 82 75;      /* #44524B */
+  --border-selected: 90 167 132;  /* #5AA784 */
+  /* --- shell band --- */
+  --shell-bg: 12 42 32;           /* #0C2A20 */
+  --shell-bg-deep: 8 32 26;       /* #08201A */
+  --shell-fg: 236 240 235;
+  --shell-muted: 169 198 185;     /* #A9C6B9 */
+  --shell-line: 29 74 58;         /* #1D4A3A */
+  --session-lit: 212 167 44;      /* #D4A72C */
+  --session-lit-fg: 20 22 19;
+  --shell-late: 248 113 113;       /* #F87171, a missed session on the green band */
+  --shell-late-fg: 254 202 202;    /* #FECACA */
+  --tag-due-bg: 61 48 16;          /* #3D3010 */
+  --tag-due-fg: 239 201 122;       /* #EFC97A */
+  --tag-danger-bg: 240 138 128;    /* #F08A80 */
+  --tag-danger-fg: 42 13 10;       /* #2A0D0A */
+  --chosen-bg: 30 58 46;           /* #1E3A2E */
+  --chosen-fg: 191 227 208;        /* #BFE3D0 */
+  /* --- brand fill --- */
+  --fill-brand: 90 167 132;       /* #5AA784 */
+  --fill-brand-hover: 111 184 148; /* #6FB894 */
+  --fill-brand-disabled: 34 45 40; /* #222D28 */
+  --fill-badge: 34 45 40;         /* #222D28 */
+  --focus-ring: 236 240 235;      /* #ECF0EB, the ink -- never amber */
+  --divider: 26 35 31;            /* #1A231F */
+  /* --- roles --- */
+  --danger-bg: 42 20 20;          /* #2A1414 */
+  --danger-fg: 244 169 160;       /* #F4A9A0 */
+  --danger-soft: 232 135 124;     /* #E8877C */
+  --danger-line: 74 32 32;        /* #4A2020 */
+  --warning-bg: 46 35 15;         /* #2E230F */
+  --warning-fg: 224 181 88;       /* #E0B558 */
+  --warning-strong: 239 201 122;  /* #EFC97A */
+  --warning-line: 71 55 15;       /* #47370F */
+  --success-bg: 18 41 27;         /* #12291B */
+  --success-fg: 124 196 149;      /* #7CC495 */
+  --success-line: 34 69 47;       /* #22452F */
+  /* --- the write-log bar --- */
+  --writelog-bg: 18 41 27;        /* #12291B */
+  --writelog-fg: 143 211 166;     /* #8FD3A6 */
+  --writelog-line: 34 69 47;      /* #22452F */
+  /* --- certainty --- */
+  --certainty-known: 236 240 235; /* #ECF0EB */
+  --certainty-approx: 156 165 154; /* #9CA59A */
+  --certainty-rule: 120 132 124;
+  --certainty-absent: 156 165 154;
+  --certainty-no-record: 156 165 154;
+
+  /*
+   * NO DARK COLUMN IN THE DOCUMENT. These seven were added during the token
+   * migration, after section 3 was written, so their dark values are DERIVED
+   * and should be read as the least-verified thing in this file:
+   *   one step lighter than danger-fg, mirroring how the
+   *   light set puts -strong one stop darker than -fg;
+   *   inverted here because dark inverts the direction.
+   *   the harness banner, matched to warning-line.
+   *   the status dots keep their saturation: they are 6px
+   *   marks and need to read at that size.
+   *   tracks text-disabled, as it does in light.
+   */
+  --danger-strong: 248 196 189;   /* #F8C4BD -- derived */
+  --success-strong: 155 217 180;  /* #9BD9B4 -- derived */
+  --success-line-soft: 46 90 61;  /* #2E5A3D -- derived */
+  --warning-fill: 71 55 15;       /* #47370F -- derived */
+  --success-dot: 52 211 153;      /* #34D399 -- derived */
+  --danger-dot: 248 113 113;      /* #F87171 -- derived */
+  --mark-pending: 87 86 79;       /* #57564F -- derived */
+}
+html,
+body,
+app-root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+  /* Every litre, rupee, count and date lines up in its column. */
+  font-variant-numeric: tabular-nums;
+  caret-color: rgb(var(--fill-brand));
+  accent-color: rgb(var(--fill-brand));
+  scrollbar-color: rgb(var(--border-strong)) transparent;
+}
+
+::selection {
+  /* Not amber: amber means only "due now" (UI_SYSTEM §4.8). */
+  background: rgb(var(--fill-brand) / 0.25);
+  color: rgb(var(--text-primary));
+}
+
+::placeholder,
+/* Preflight sets input/textarea placeholders to #9CA3AF (2.5:1); this wins. */
+input::placeholder, textarea::placeholder {
+  color: rgb(var(--text-placeholder));
+  opacity: 1;
+}
+
+/* ONE focus ring for anything a component did not style itself: <summary>,
+   the milking roster's status buttons and others fell back to the browser's
+   blue, a fourth focus colour. Zero specificity, so component rules win. */
+:where(a, button, summary, [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute; left: 0.75rem; top: 0.5rem; z-index: 60;
+  padding: 0.5rem 0.875rem; border-radius: 0.375rem;
+  background: rgb(var(--surface-raised)); color: rgb(var(--text-primary)); font-weight: 600;
+  transform: translateY(-200%);
+}
+.skip-link:focus-visible { transform: none; }
+
+/*
+ * PROGRAMMATIC HEADING FOCUS IS INVISIBLE ON PURPOSE. The shell moves focus to
+ * the page heading after each navigation so a screen reader announces the new
+ * page; that is not a keyboard target, and the browser's default outline drew
+ * a full-width box that read as a selected input (audit F04).
+ */
+h1[tabindex='-1']:focus,
+h2[tabindex='-1']:focus {
+  outline: none;
+}
+
+app-root {
+  display: block;
+}
+
+/*
+ * Component host elements are `display: inline` by default, and VERTICAL
+ * MARGINS DO NOT APPLY TO INLINE BOXES.
+ *
+ * So every `space-y-*` container holding a component as a direct child was
+ * silently contributing nothing between it and its siblings. On /add the whole
+ * page had collapsed: measured before this rule, the gap between the "Leave the
+ * birth date blank…" paragraph and the `Observed by` label below it was 0px,
+ * and every fieldset was butted against its neighbour.
+ *
+ * That zero gap was reported as the paragraph OVERLAPPING the label. It never
+ * did -- the boxes did not intersect in either state. The label simply had no
+ * top margin, because the margin was applied to an inline box that ignored it.
+ *
+ * Not per-component `styles: [':host{display:block}']`, for the same reason
+ * identifier-input.ts holds the wording for three fields: one place cannot
+ * drift. `app-root` above is the same fix for the same reason and predates this.
+ *
+ * The routed components are deliberately absent. They are never siblings of
+ * anything -- the router inserts them alone after <router-outlet> -- so they
+ * gain nothing, and app-registry-shell in particular carries the flex/height
+ * chain the scroll container depends on. Flex and grid children (the identity
+ * grid on /add, the session bar) are already blockified by CSS, so listing them
+ * here changes nothing and costs nothing.
+ *
+ * ADD NEW REGISTRY COMPONENTS HERE. A missing one fails silently and looks like
+ * a spacing bug, which is exactly how this went unnoticed.
+ */
+app-breeding-form,
+app-calf-picker,
+app-chip-group,
+app-milk-session-nav,
+app-correction-form,
+app-crop-sales,
+app-details-form,
+app-duplicate-warning,
+app-event-form,
+app-feed-change-list,
+app-feed-history,
+app-event-list,
+app-identifier-input,
+app-precision-date,
+app-session-bar,
+app-session-gate,
+/*
+ * ADDED LATE, and it was the exact latent case the comment above describes.
+ * <app-session-required> has 12 call sites and was absent from this list for
+ * its whole life. Five sit inside a flex parent, where CSS blockifies the child
+ * and nothing is wrong; the other seven -- correction-form, person-detail x2,
+ * destination-detail, destinations-list, people-list x2, payroll-run -- do not,
+ * so every `space-y-*` gap above them was contributing nothing. Found by
+ * diffing this list against the components that actually exist rather than by
+ * looking at a screen, which is why section 9 wants it guarded by a test.
+ */
+app-session-required,
+/*
+ * ---------------------------------------------------------------------------
+ * NINE MORE, FOUND BY THE GUARD THAT §9.2 ASKED FOR. Phase 6a.
+ * ---------------------------------------------------------------------------
+ * The comment above says a missing one "fails silently and looks like a spacing
+ * bug", and predicted the list would be diffed against reality one day.
+ * scripts/check-templates.mjs now does it on every run, and the first run found
+ * nine -- all of them in components/ and ui/, which is to say none of them in
+ * the directory anybody had thought to look at. §8.3 records the same blind
+ * spot for the backtick guard: "covering src/app/** rather than the spec's
+ * registry-only glob -- so components/ is protected for the first time."
+ *
+ * THREE OF THE NINE ARE LIVE BUGS, each an inline host inside a `space-y-*`:
+ *
+ *   app-message         message-list.ts:11 is `<div class="space-y-5">`, so
+ *                       EVERY GAP BETWEEN EVERY CHAT MESSAGE was contributing
+ *                       nothing. The worst of the three by reach, and invisible
+ *                       to the fourteen-screen baseline because no fixture
+ *                       produces a reply (§8.2).
+ *   app-chart-card      message.ts:50 is `<div class="w-full space-y-3">`.
+ *   app-confirmation-card
+ *                       chat-panel.ts:79 is `<div class="mt-4 space-y-3">`, so
+ *                       two pending writes sat flush against each other. Also
+ *                       invisible by screenshot -- §8.2 lists this surface as
+ *                       one that "renders only while an agent write is pending".
+ *
+ * THE OTHER SIX ARE LATENT, and are listed for the reason the comment above
+ * already gives: "flex and grid children are already blockified by CSS, so
+ * listing them here changes nothing and costs nothing". app-composer,
+ * app-tool-call-chip and app-theme-toggle are flex items today and the
+ * declaration is a no-op for them; app-empty-state, app-message-list and
+ * app-markdown-view are sole children of block parents, where inline costs a
+ * stray line box rather than a missing margin. All six become bugs the moment
+ * somebody puts a sibling beside them, which is exactly what happened to
+ * app-session-required.
+ */
+/*
+ * app-assistant-panel holds nothing but ABSOLUTELY POSITIONED children -- the
+ * dim and the aside -- so as a flex item of the shell's content column it
+ * contributes a zero-height block and no layout. It is listed anyway, and the
+ * guard in scripts/check-templates.mjs is what made that non-optional: the
+ * policy is that every non-routed host is declared, and a host exempted
+ * because "it happens not to matter today" is exactly the reasoning that left
+ * app-session-required off the list for its whole life.
+ */
+app-field,
+app-session-board,
+app-command-palette,
+app-assistant-panel,
+app-pay-package-form,
+app-pagination,
+app-local-pagination,
+app-analytics-page,
+app-chart-card,
+app-composer,
+app-confirmation-card,
+app-empty-state,
+app-markdown-view,
+app-message,
+app-message-list,
+app-theme-toggle,
+app-tool-call-chip {
+  display: block;
+}
+
+/*
+ * THE ASSISTANT PANEL, AND IT NEEDS THE HEIGHT AS WELL AS THE DISPLAY.
+ *
+ * Phase 6a, UI_SYSTEM.md section 9.2. <app-chat-panel> was a top-level route --
+ * a sibling of the shell, not a child of it -- so it rendered with no banner,
+ * no session bar and no nav, and carried its own copy of the theme toggle to
+ * compensate. app.routes.ts moves it into RegistryShell's children.
+ *
+ * THE ROUTED COMPONENTS ARE DELIBERATELY ABSENT FROM THE LIST ABOVE, and this
+ * is the exception that proves the comment's reasoning rather than breaking it.
+ * The others gain nothing from `display: block` because the router inserts them
+ * alone after <router-outlet> and they are never siblings of anything. This one
+ * is not about margins at all:
+ *
+ *   the panel's root is `mx-auto flex h-full max-w-3xl flex-col`, holding a
+ *   `flex-1 overflow-y-auto` message list and a pinned composer.
+ *
+ * `h-full` is `height: 100%`, which resolves against the PARENT's height -- and
+ * an inline host has no height to resolve against. So `display: block` alone
+ * makes the host a block of `height: auto`, and `100%` of `auto` is still
+ * `auto`: the flex column collapses to its content, the message list stops
+ * scrolling internally, the composer drifts up the page, and
+ * afterRenderEffect's scrollTo silently does nothing because
+ * `scrollHeight === clientHeight`. Both declarations, or neither works.
+ *
+ * WHAT <main> DOES *NOT* NEED is `min-h-0`, and that is worth stating because it
+ * is the usual remedy. <main> is a flex item of the shell's `flex h-full
+ * flex-col`, so its automatic minimum size would normally hold it open at its
+ * content height -- except that it carries `overflow-y-auto`, and a scroll
+ * container's automatic minimum size is zero. It is already correct.
+ *
+ * What is left is not a collapse but an INSET: <main>'s `py-6` costs the panel
+ * 3rem, so its pinned composer floats 1.5rem off the bottom of the viewport
+ * rather than sitting on it. That is a design call about the shell's padding
+ * (section 12.5's per-screen widths), not a bug in this rule, and it is left
+ * alone here.
+ */
+app-chat-panel {
+  display: block;
+  height: 100%;
+}
+
+/*
+ * MARKDOWN INSIDE ASSISTANT BUBBLES. Phase 3, sections 8.2 and 7.
+ *
+ * Three `rgba(0, 0, 0, ...)` values used to live here -- the code background,
+ * the table head, and the cell borders -- and all three were invisible over a
+ * dark surface: black at 6% opacity on #1C1B1A is black on near-black. They are
+ * tokens now, so they invert with everything else.
+ *
+ * The rest of this block is the elements section 8.2 found FALLING THROUGH
+ * PREFLIGHT. Tailwind's base layer strips heading sizes, list markers, link
+ * colour and quote indentation, on the assumption that a utility class will put
+ * them back -- and nothing can, because this HTML is produced by `marked` from
+ * the model's reply and never passes through a template. Unstyled, an h2 in a
+ * bubble rendered at body size and weight, and a blockquote was indistinguishable
+ * from a paragraph.
+ *
+ * SCOPED TO WHAT DOMPURIFY ACTUALLY ALLOWS. `ALLOWED_TAGS` in markdown-view.ts
+ * permits h1-h3 and not h4-h6, so there are three heading rules here and not
+ * six: the others are stripped before they reach the DOM and a rule for them
+ * would be dead code that reads like coverage. `del` is allowed and was missing
+ * from section 8.2's own list.
+ */
+.prose-chat p {
+  margin: 0 0 0.5rem;
+}
+.prose-chat p:last-child {
+  margin-bottom: 0;
+}
+.prose-chat ul,
+.prose-chat ol {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+/*
+ * Markers, because preflight removes them. `outside` rather than `inside` so a
+ * wrapped line aligns under its own text and not under the bullet -- the whole
+ * point of a list in a narrow bubble.
+ */
+.prose-chat ul {
+  list-style: disc outside;
+}
+.prose-chat ol {
+  list-style: decimal outside;
+}
+/* Nested lists: a second level needs a different marker to read as one. */
+.prose-chat ul ul {
+  list-style-type: circle;
+}
+.prose-chat ul ul ul {
+  list-style-type: square;
+}
+.prose-chat li {
+  margin: 0.125rem 0;
+}
+.prose-chat li > ul,
+.prose-chat li > ol {
+  margin: 0.125rem 0 0.25rem;
+}
+.prose-chat strong {
+  font-weight: 600;
+}
+.prose-chat em {
+  font-style: italic;
+}
+.prose-chat del {
+  text-decoration: line-through;
+  color: rgb(var(--text-muted));
+}
+
+/*
+ * THREE HEADING LEVELS, MATCHING SECTION 4's SCALE.
+ *
+ * Deliberately flatter than a document's: this is a chat bubble, and an h1 at
+ * 2rem inside one reads as a mistake. h1 lands at the app's `text-base`, and
+ * the three levels separate by weight and colour more than by size.
+ */
+.prose-chat h1,
+.prose-chat h2,
+.prose-chat h3 {
+  margin: 0.75rem 0 0.35rem;
+  line-height: 1.3;
+  color: rgb(var(--text-primary));
+}
+.prose-chat h1:first-child,
+.prose-chat h2:first-child,
+.prose-chat h3:first-child {
+  margin-top: 0;
+}
+.prose-chat h1 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.prose-chat h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.prose-chat h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--text-heading));
+}
+
+/*
+ * A rule on the leading edge, not an indent alone: an indented paragraph in a
+ * bubble that is already indented reads as an accident.
+ */
+.prose-chat blockquote {
+  margin: 0.5rem 0;
+  padding: 0.125rem 0 0.125rem 0.75rem;
+  border-left: 2px solid rgb(var(--border-default));
+  color: rgb(var(--text-secondary));
+}
+.prose-chat hr {
+  margin: 0.75rem 0;
+  border: 0;
+  border-top: 1px solid rgb(var(--divider));
+}
+.prose-chat a {
+  color: rgb(var(--fill-brand));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-chat a:hover {
+  color: rgb(var(--fill-brand-hover));
+}
+
+.prose-chat code {
+  background: rgb(var(--surface-sunken));
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  font-size: 0.85em;
+}
+/*
+ * A `pre` holds a `code`, and the inline treatment above would otherwise give
+ * the block a second background inside the first and a stray radius per line.
+ */
+.prose-chat pre {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.375rem;
+  background: rgb(var(--surface-sunken));
+  border: 1px solid rgb(var(--border-hairline));
+  overflow-x: auto;
+  font-size: 0.85em;
+  line-height: 1.45;
+}
+.prose-chat pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+.prose-chat table {
+  width: 100%;
+  margin: 0.25rem 0 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.85em;
+  display: block;
+  overflow-x: auto;
+}
+.prose-chat thead {
+  background: rgb(var(--surface-sunken));
+}
+.prose-chat th,
+.prose-chat td {
+  border: 1px solid rgb(var(--border-subtle));
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.prose-chat th {
+  font-weight: 600;
+}
+.prose-chat td {
+  white-space: normal;
+}
+
+/*
+ * HONOUR prefers-reduced-motion. Section 7 lists it as "not referenced", and it
+ * was: the "Thinking..." pulse animates indefinitely while the model streams,
+ * which is exactly the kind of thing the setting exists to stop.
+ *
+ * Written as a blanket rule rather than per-animation so anything added later
+ * is covered by default. `0.01ms` and not `0` because some browsers skip
+ * transitionend/animationend entirely at zero, and code that waits for those
+ * events then hangs.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Phase 7 shell and table affordances. Resting border token deliberately held. */
+/* The header row: 44px, everything on one line from 1024px up. Below that the
+   sections take a second line, and on a phone they open from Menu. */
+.shell-row { display: flex; align-items: center; gap: 0 1rem; min-height: 2.75rem; }
+.shell-name { flex: none; font-size: 0.9375rem; line-height: 1.25rem; font-weight: 700; }
+.shell-row > app-session-bar { flex: none; }
+.shell-utilities > button, .shell-utilities > app-theme-toggle, .shell-utilities > app-theme-toggle > button { display: inline-flex; align-items: center; line-height: 1.125rem; }
+.shell-utilities { display: flex; flex: none; align-items: center; gap: 0.875rem; margin-inline-start: auto; font-size: 0.8125rem; white-space: nowrap; }
+.phase7-nav { display: flex; min-width: 0; gap: 1rem; overflow-x: auto; scrollbar-width: none; font-size: 0.9375rem; line-height: 1.25rem; }
+.phase7-nav::-webkit-scrollbar { display: none; }
+@media (max-width: 1279px) {
+  .shell-row { column-gap: 0.75rem; }
+  .shell-utilities { gap: 0.625rem; }
+  .shell-utilities [data-role="search-toggle"] kbd { display: none; }
+  .phase7-nav { gap: 0.8125rem; font-size: 0.875rem; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .shell-row { flex-wrap: wrap; }
+  .phase7-nav { order: 3; flex-basis: 100%; }
+}
+.phase7-nav a { padding: 0.75rem 0 0.5625rem; white-space: nowrap; border-bottom: 3px solid transparent; color: rgb(var(--text-muted)); font-weight: 500; }
+/* Hover hints the underline; only WHERE YOU ARE gets it solid. Hover used to
+   turn the text white, exactly like the active link. */
+.phase7-nav a:hover { color: rgb(var(--text-primary)); border-bottom-color: rgb(var(--text-primary) / 0.3); }
+/* Where you are: an underline in the band's text colour. It was amber, the
+   colour of the session due NOW forty pixels below it, so "Milk" and
+   "Evening milking · Now" read as one signal. Amber now means only that. */
+.phase7-nav a.active { color: rgb(var(--text-primary)); border-bottom-color: rgb(var(--text-primary)); font-weight: 600; }
+
+/*
+ * THE SHELL BAND RE-SCOPES THE TOKENS, so everything nested in it -- the
+ * session pills, the theme toggle, text links, the nav -- reads on green
+ * without each component learning about a dark ground. Only the popover that
+ * floats out of the band onto the page resets to page colours.
+ */
+.shell-band {
+  --text-primary: var(--shell-fg);
+  --text-heading: var(--shell-fg);
+  --text-secondary: var(--shell-muted);
+  --text-muted: var(--shell-muted);
+  --text-subtle: var(--shell-muted);
+  --border-hairline: var(--shell-line);
+  --border-subtle: var(--shell-line);
+  --border-default: var(--shell-line);
+  --border-strong: var(--shell-muted);
+  --surface-sunken: var(--shell-bg-deep);
+  --surface-page: var(--shell-bg);
+  --focus-ring: var(--shell-fg);
+}
+/* The phone Menu button is a secondary button, whose raised white ground the
+   band does not re-scope -- so its re-scoped white text vanished on it. */
+.shell-band .mobile-menu-toggle {
+  background: rgb(var(--shell-bg-deep));
+  border-color: rgb(var(--shell-line));
+  color: rgb(var(--shell-fg));
+}
+.shell-band .storage-path { color: rgb(20 22 19); background: rgb(255 255 255); border-color: rgb(201 204 195); }
+.shell-band .approval-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.375rem; height: 1.375rem; margin-left: 0.375rem; padding: 0 0.375rem;
+  border-radius: 999px; background: rgb(var(--session-lit)); color: rgb(var(--session-lit-fg));
+  font-size: 0.8125rem; font-weight: 700; text-decoration: none;
+}
+.phase7-nav a:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: -2px; border-radius: 2px; }
+.identifier-link:focus-visible, .navigable-row:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: -2px; }
+[data-page-layout] { margin-inline: auto; width: 100%; min-width: 0; }
+[data-page-layout="entry"] { max-width: 720px; }
+[data-page-layout="review"] { max-width: 1400px; }
+[data-page-layout="report"] { max-width: 1100px; }
+.phase7-content { min-width: 0; padding-inline: 16px; }
+.page-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+@media (min-width: 768px) { .phase7-content { padding-inline: 24px; } }
+@media (max-width: 767px) { .page-header { flex-direction: column; align-items: stretch; } }
+
+.phase7-content app-session-gate > form, [data-role="session-setup"] app-session-gate > form { max-width: 720px; margin-inline: auto; }
+.phase7-content #add-person { max-width: 720px; }
+.phase7-content tbody tr:hover { background-color: rgb(var(--surface-sunken)); }
+.navigable-row { cursor: pointer; }
+/* The figures role (tailwind.config.js): one digit width, so columns line up. */
+.font-mono { font-variant-numeric: tabular-nums; }
+.identifier-link { font-variant-numeric: tabular-nums; color: rgb(var(--text-primary)); text-decoration: underline; text-decoration-color: rgb(var(--border-strong)); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.storage-path { display: none; }
+.storage-chip:hover .storage-path, .storage-chip:focus .storage-path { display: block; }
+.storage-chip:focus-visible { outline: 2px solid rgb(var(--focus-ring)); }
+
+.override-notice { border-left: 3px solid rgb(var(--border-strong)); }
+.anomaly-notice { border: 1px dashed rgb(var(--border-strong)); }
+
+.phase7-content app-chat-panel > div:first-child { max-width: 68ch; }
+
+app-feed-editor { display: block; }
+
+/* Report printing: release the application shell's scrolling viewport. */
+@media print {
+  html:has(app-life-report, app-destination-detail), body:has(app-life-report, app-destination-detail),
+  app-registry-shell:has(app-life-report, app-destination-detail), app-registry-shell:has(app-life-report, app-destination-detail) > div,
+  app-registry-shell:has(app-life-report, app-destination-detail) main {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    background: white !important;
+    color: black !important;
+  }
+  app-registry-shell:has(app-life-report, app-destination-detail) > div > header,
+  app-registry-shell:has(app-life-report, app-destination-detail) [data-role="section-bar"],
+  app-registry-shell:has(app-life-report, app-destination-detail) app-assistant-panel,
+  app-registry-shell:has(app-life-report, app-destination-detail) app-command-palette {
+    display: none !important;
+  }
+  @page { margin: 15mm; }
+}
+
+app-draft-dialog { display: block; }
+[data-overflow="false"] + .scroll-cue { display: none; }
+
+/* B3: one DOM row and one draft across all viewport sizes. */
+.entry-sheet { min-width: 0; padding-bottom: env(safe-area-inset-bottom); }
+.entry-table td { overflow-wrap: anywhere; }
+.entry-table .entry-answer { min-width: 230px; }
+.mobile-entry-label { display: none; }
+.entry-save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: space-between; gap: 12px; background: rgb(var(--surface-raised));
+  padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+/* Input focus releases the bar, including when a software keyboard reduces the viewport. */
+.entry-sheet:has(input:focus, select:focus, textarea:focus) .entry-save-bar { position: static; }
+.entry-sheet input, .entry-sheet select, .entry-sheet textarea { scroll-margin-block: 32px 120px; max-width: 100%; }
+@media (max-width: 767px) {
+  .entry-context { flex-direction: column; align-items: stretch; }
+  .entry-context > * { min-width: 0; }
+  .entry-table, .entry-table tbody { display: block; width: 100%; }
+  .entry-table thead { display: none; }
+  .entry-table tbody tr { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 12px; margin: 8px;
+    border: 1px solid rgb(var(--border-default)); border-radius: 12px; }
+  .entry-table tbody td { display: block; padding: 0; min-width: 0; max-width: 100%;
+    white-space: normal; text-align: left; }
+  .entry-table tbody td:first-child, .entry-table .entry-answer { flex-basis: 100%; }
+  .entry-table .entry-answer { margin-top: 8px; }
+  .entry-table .entry-answer > div { align-items: stretch; }
+  .entry-table .entry-answer input[inputmode="decimal"] { flex-basis: 100%; width: 100%; }
+  .entry-table td:has(input) { flex-basis: 100%; }
+  .entry-table td > div { flex-wrap: wrap; }
+  .mobile-entry-label { display: inline; font: inherit; color: rgb(var(--text-secondary)); }
+  label.mobile-entry-label { display: block; margin-bottom: 6px; font-size: 14px; }
+  .entry-sheet input, .entry-sheet select, .entry-sheet textarea { font-size: 16px; min-height: 44px; }
+  .entry-sheet button, .entry-sheet summary { min-height: 44px; }
+  .entry-sheet .scroll-cue { display: none; }
+  .entry-save-bar { font-size: 14px; }
+}
+
+.health-task { overflow-wrap: anywhere; }
+/* The due state is the badge in each row; a coloured edge stripe is banned
+   (craft floor) and said the same thing again. */
+.task-status { border: 1px solid rgb(var(--border-default)); border-radius: 999px; padding: 2px 8px; font-size: 12px; }
+.health-task[data-status="completed"] .task-status { color: rgb(var(--success-fg)); background: rgb(var(--success-bg)); }
+@media (max-width: 767px) { app-health-page button, app-health-page summary, app-breeding-page button { min-height: 44px; } }
+
+.payroll-table th, .payroll-table td { padding: 12px; vertical-align: top; }
+.payroll-table th { color: rgb(var(--text-muted)); font-size: 12px; font-weight: 500; }
+@media (max-width: 767px) { .payroll-table td { padding: 0; flex-basis: 100%; } }
+
+.entry-save-bar:has(app-session-required) { position: static; }
+.entry-table tbody td:first-child > .mobile-entry-label { display: block; font-size: 12px; margin-bottom: 4px; }
+@media (min-width: 768px) { .entry-table tbody td:first-child > .mobile-entry-label { display: none; } }
+
+app-withdrawal-notices { display: block; min-width: 0; overflow-wrap: anywhere; }
+
+.entry-table td:first-child { white-space: normal; max-width: 260px; }
+@media (max-width: 767px) {
+  .entry-table td:first-child { max-width: 100%; }
+  app-health-page input, app-health-page select, app-health-page textarea,
+  app-breeding-page input, app-breeding-page select { font-size: 16px; min-height: 44px; max-width: 100%; }
+}
+
+.entry-table tbody tr[data-certainty="unanswered"]:hover { background-color: rgb(var(--warning-bg)); }
+.task-status { align-self: flex-start; }
+
+/* B5: one composer tree; desktop reserves space, narrow mode owns the viewport. */
+.assistant-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+.assistant-layout > main, app-chat-panel, app-message, app-markdown-view { min-width: 0; }
+app-assistant-panel { display: none; min-width: 0; min-height: 0; }
+app-assistant-panel.assistant-visible { display: block; }
+.assistant-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.assistant-chat { overflow-wrap: anywhere; }
+.assistant-chat [data-role="answer"], .assistant-chat app-tool-call-chip { max-width: 100%; min-width: 0; }
+.assistant-chat pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-chat table { max-width: 100%; }
+.assistant-chat .prose-chat table { display: table; overflow: visible; }
+.assistant-chat th, .assistant-chat td { overflow-wrap: anywhere; }
+@media (min-width: 1280px) { .assistant-layout.has-assistant { grid-template-columns: minmax(0, 1fr) 360px; } }
+@media (max-width: 1279px) {
+  .assistant-panel { position: fixed; inset: 0; height: 100dvh; z-index: 40; border: 0; }
+  .assistant-chat textarea { font-size: 16px; }
+}
+
+/* Current field contract: loaded after utilities; native controls keep their semantics. */
+input[appInput], select[appInput], textarea[appInput] {
+  border-color: rgb(var(--border-control));
+  min-height: 36px;
+  max-width: 100%;
+  color: rgb(var(--text-primary));
+  background-color: rgb(var(--surface-raised));
+}
+[appInput][aria-invalid="true"] { border-color: rgb(var(--danger-fg)); }
+[appInput]:focus { border-color: rgb(var(--focus-ring)); }
+[appInput]:disabled { cursor: not-allowed; background-color: rgb(var(--surface-sunken)); }
+[appInput][readonly] { background-color: rgb(var(--surface-sunken)); }
+[appPageHeading] { font-size: 24px; line-height: 32px; overflow-wrap: anywhere; }
+[appSectionHeading] { font-size: 18px; line-height: 24px; }
+.field-group { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.form-section { display: grid; gap: 16px; margin-block: 24px; }
+.input-group { display: flex; align-items: stretch; min-width: 0; }
+.input-group > [appInput] { min-width: 0; flex: 1; border-start-end-radius: 0; border-end-end-radius: 0; }
+.input-group > .input-unit { display: flex; align-items: center; padding-inline: 12px; border: 1px solid rgb(var(--border-control)); border-inline-start: 0; border-radius: 0 8px 8px 0; background: rgb(var(--surface-sunken)); white-space: nowrap; }
+.dialog-surface { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 24px; }
+button, a, summary { touch-action: manipulation; }
+:focus-visible { scroll-margin-block: 24px; }
+@media (max-width: 767px) {
+  input[appInput], select[appInput], textarea[appInput], input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; min-height: 44px; max-width: 100%; }
+  button, summary, a[appButton], .phase7-nav a { min-height: 44px; }
+  .dialog-surface { padding: 16px; }
+}
+
+app-feed-editor { display: block; width: 100%; max-width: 720px; margin-inline: auto; min-width: 0; }
+form label:not(.flex) > [appInput] { margin-block-start: 4px; }
+
+.mobile-menu-toggle { display: none !important; }
+@media (max-width: 767px) {
+  /* Boxes in the band are drawn 28px high and stay 44px to tap. */
+  .shell-row button.mobile-menu-toggle, .shell-row button.rec-start, .shell-row button.rec-chip { position: relative; min-height: 1.75rem; height: 1.75rem; }
+  .shell-row button.mobile-menu-toggle::after, .shell-row button.rec-start::after, .shell-row button.rec-chip::after { content: ''; position: absolute; inset: -0.5rem 0; }
+  .shell-row { min-height: 0; }
+  .shell-row > * { min-height: 2.75rem; }
+  .shell-name { display: inline-flex; align-items: center; }
+  .mobile-menu-toggle { display: inline-flex !important; align-items: center; margin: 0 0 0 auto; padding: 0 0.625rem; border-radius: 0.25rem; font-size: 0.8125rem; line-height: 1.125rem; }
+  .shell-row { flex-wrap: wrap; }
+  .phase7-nav { display: none; }
+  .phase7-nav.menu-open { flex-basis: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding-bottom: 12px; overflow: visible; }
+  .phase7-nav a { margin-left: 0 !important; padding: 10px 8px; white-space: normal; }
+  [data-role="people-table"] th, [data-role="people-table"] td { padding-inline: 8px; }
+}
+
+@media (min-width: 1280px) { app-assistant-panel.assistant-expanded { width: min(720px, 55vw); flex-basis: min(720px, 55vw); } app-assistant-panel.assistant-expanded .assistant-panel { width: 100%; } }
+
+@media (min-width: 1280px) { .assistant-layout.has-assistant:has(.assistant-expanded) { grid-template-columns: minmax(0, 1fr) min(720px, 55vw); } }
+
+[appButton][aria-busy="true"]::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-inline-end: 8px; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: action-progress 1s linear infinite; }
+@keyframes action-progress { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [appButton][aria-busy="true"]::before { animation: none; } }
+/* Long names and notes may grow; they must never push balances off the page. */
+app-person-detail li { flex-wrap: wrap; gap: 8px; overflow-wrap: anywhere; }
+app-person-detail li > span { min-width: 0; }
+
+app-animal-form [appCard], app-calving-form [appCard], app-animal-form app-precision-date > div, app-calving-form app-precision-date > div { box-shadow: none; }
+app-animal-form form > .space-y-4, app-calving-form form { row-gap: 24px; }
+.health-editor-section { grid-column: 1 / -1; border-block-start: 1px solid rgb(var(--border-subtle)); padding-block-start: 16px; }
+
+.navigation-group { display: contents; }
+.mobile-section-links { display: none; }
+@media (max-width: 767px) {
+  .navigation-group { display: flex; flex-direction: column; min-width: 0; }
+  .mobile-section-links { display: flex; flex-direction: column; padding-inline-start: 8px; }
+  .mobile-section-links a { font-size: 14px; border-bottom: 0; }
+  /* The current view: `font-semibold` lost to `.phase7-nav a`, so it looked
+     exactly like its siblings. Weight, ink and an underline, as on desktop. */
+  .phase7-nav .mobile-section-links a[aria-current="page"] {
+    font-weight: 600; color: rgb(var(--text-primary));
+    text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em;
+  }
+  .phase7-nav.menu-open { max-height: 60dvh; overflow-y: auto; }
+}
+app-health-page .rows[hidden] { display: none; }
+
+@media (max-width: 767px) { label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { min-height: 44px; align-content: center; } }
+
+@media (max-width: 767px) { [data-role="section-bar"] nav a { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* Keep utilities on one mobile row; section names remain in the accessible menu label. */
+@media (max-width: 767px) {
+  .shell-utilities { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
+  .shell-utilities > button { padding-inline: 6px; }
+}
+/* A flex item drops the leading space of " · Feed"; pre keeps it. */
+.menu-current-section { white-space: pre; }
+@media (max-width: 380px) { .menu-current-section { display: none; } }
+
+/* A hidden exception keeps its native model without remaining in the layout. */
+.field-group[hidden] { display: none; }
+
+/* Desktop entry sheets keep column context while their rows scroll.
+   Mobile keeps the existing single-tree card layout and page scrolling. */
+@media (min-width: 768px) {
+  .entry-sheet [appScrollRegion] { max-height: 65vh; overflow: auto; scroll-padding-block-start: 64px; }
+  .entry-sheet thead { position: sticky; top: 0; z-index: 2; background: rgb(var(--surface-sunken)); }
+  .entry-sheet [appScrollRegion] :is(input, select, button, a) { scroll-margin-block-start: 64px; }
+}
+
+/* Milking and Dispatch scroll with the page: one scrollbar, every row
+   reachable, the header row sticking to the top of the page scroller (whose
+   1.5rem padding is why the offset is negative). Below 1024px the table may
+   be wider than the screen, so it keeps its sideways scroll there. */
+@media (min-width: 1024px) {
+  .milk-sheet [appScrollRegion] { max-height: none; overflow: visible; }
+  .milk-sheet thead { top: -1.5rem; }
+  .milk-sheet thead th:first-child { border-top-left-radius: 0.75rem; }
+  .milk-sheet thead th:last-child { border-top-right-radius: 0.75rem; }
+}
+
+/* Measured print sheets stay offscreen while being laid out, and become the
+   only document content during printing. A4 is explicit for deterministic
+   physical pagination in Safari as well as Chromium. */
+.life-print-pages {
+  position: absolute; left: -10000px; top: 0;
+  width: 180mm; background: white; color: black;
+  font-size: 10pt; line-height: 1.5;
+}
+.life-print-page { width: 180mm; height: 266mm; display: flex; flex-direction: column; }
+.life-print-header { min-height: 16mm; flex: none; padding-bottom: 3mm; overflow-wrap: anywhere; font-weight: 600; }
+.life-print-content { flex: 1; min-height: 0; display: flow-root; }
+.life-print-content p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.life-print-content pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 8pt; }
+.life-print-content article { border-top: 1px solid #999; padding-top: 1.5mm; padding-bottom: 1mm; }
+.life-print-content h3, .life-print-content h4 { font-weight: 600; }
+@media print {
+  body:has(> .life-print-pages) > :not(.life-print-pages) { display: none !important; }
+  .life-print-pages { position: static; }
+  .life-print-page { break-after: page; }
+  .life-print-page:last-child { break-after: auto; }
+  @page { size: A4 portrait; margin: 15mm; }
+}
+
+.life-print-content table { width: 100%; table-layout: fixed; }
+.life-print-content th, .life-print-content td { white-space: normal !important; overflow-wrap: anywhere; }
+
+/* The section view you are inside -- a list, or any record under it. The same
+   SHAPE as the nav above it (an underline in the ink colour), one step lighter.
+   Bold alone was 2.66:1 from its neighbours and the weakest marker on the page,
+   while the tabs and filters below it were louder. */
+[data-role="section-view"] { padding-block: 0.375rem; border-bottom: 2px solid transparent; }
+[data-role="section-view"]:hover { border-bottom-color: rgb(var(--text-primary) / 0.25); }
+[data-role="section-view"][aria-current="page"] { font-weight: 600; color: rgb(var(--text-primary)); border-bottom-color: rgb(var(--text-primary)); }
+
+/* ---- SELECTION: ui/selection.ts ---------------------------------------
+   TabBar: what the page below shows. The same underline as the section bar,
+   in the ink colour -- it was brand green, so "Records" outranked "Health". */
+.tab-bar { display: flex; gap: 0.25rem; border-bottom: 1px solid rgb(var(--border-subtle)); overflow-x: auto; }
+.tab-bar > [role="tab"] {
+  margin-bottom: -1px; padding: 0.5rem 0.875rem; font-size: 0.9375rem; white-space: nowrap;
+  color: rgb(var(--text-secondary)); border-bottom: 2px solid transparent;
+}
+.tab-bar > [role="tab"]:hover { color: rgb(var(--text-primary)); border-bottom-color: rgb(var(--border-strong)); }
+.tab-bar > [role="tab"][aria-selected="true"] { color: rgb(var(--text-primary)); font-weight: 600; border-bottom-color: rgb(var(--text-primary)); }
+.tab-bar > [role="tab"]:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: -2px; border-radius: 4px; }
+
+/* Segmented: one value from a few. The ONLY filled selection in the app
+   (with single-choice chips), and one copy where there were eight. */
+.segmented {
+  display: inline-flex; flex-wrap: wrap; gap: 0.125rem; padding: 0.1875rem;
+  border: 1px solid rgb(var(--border-control)); border-radius: 0.5rem; background: rgb(var(--surface-raised));
+}
+.segmented > button {
+  padding: 0.3125rem 0.75rem; border-radius: 0.375rem; white-space: nowrap;
+  font-size: 0.875rem; font-weight: 500; color: rgb(var(--text-secondary));
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1), color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.segmented > button:hover:not([aria-pressed="true"]) { color: rgb(var(--text-primary)); background: rgb(var(--surface-sunken)); }
+.segmented > button[aria-pressed="true"] { background: rgb(var(--fill-brand)); color: rgb(var(--text-on-fill)); font-weight: 600; }
+.segmented > button:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }
+
+/* ---- MILK: Milking and Dispatch share one page shape ----------------- */
+/* The footer stays pinned on desktop even while a litres box has focus. The
+   shared rule releases it on focus (for phone keyboards), and on these pages
+   that made the bar jump between mouse-down and mouse-up on Save: the click
+   left the input, the bar moved, and the save never happened. */
+@media (min-width: 768px) {
+  .milk-sheet:has(input:focus, select:focus, textarea:focus) .entry-save-bar { position: sticky; }
+}
+.milk-sheet { display: grid; gap: 1rem; }
+
+.milk-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.5rem 1rem; }
+.milk-sheet kbd {
+  display: inline-block; min-width: 1.25rem; padding: 0 0.3125rem; border-radius: 0.25rem;
+  border: 1px solid rgb(var(--border-default)); background: rgb(var(--surface-raised));
+  font-family: ui-monospace, monospace; font-size: 0.75rem; text-align: center;
+  color: rgb(var(--text-primary));
+}
+
+.milk-status {
+  flex: none; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 600;
+  border: 1px solid rgb(var(--border-default)); color: rgb(var(--text-secondary)); background: rgb(var(--surface-raised));
+}
+.milk-status[data-state='saved'] { border-color: transparent; background: rgb(var(--success-bg)); color: rgb(var(--success-fg)); }
+.milk-status[data-state='correcting'] { border-color: transparent; background: rgb(var(--warning-bg)); color: rgb(var(--warning-fg)); }
+
+.milk-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem;
+  padding: 0.625rem 0.75rem; border-radius: 0.75rem;
+  border: 1px solid rgb(var(--border-subtle)); background: rgb(var(--surface-sunken));
+}
+.milk-by { flex: 0 1 22rem; min-width: 0; }
+
+.milk-saved {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem;
+  padding: 0.875rem 1rem; border-radius: 0.75rem;
+  border: 1px solid rgb(var(--border-subtle)); background: rgb(var(--success-bg));
+}
+.milk-saved-title { font-weight: 650; color: rgb(var(--success-fg)); }
+.milk-saved-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.milk-saved-actions a { white-space: nowrap; display: inline-flex; align-items: center; }
+.milk-arrow { width: 1rem; height: 1rem; margin-left: 0.375rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+.milk-table {
+  border: 1px solid rgb(var(--border-default)); border-radius: 0.75rem; background: rgb(var(--surface-raised));
+}
+.milk-table thead th { font-size: 0.8125rem; font-weight: 600; color: rgb(var(--text-secondary)); }
+.milk-animal { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.milk-tag {
+  display: inline-block; margin-top: 0.25rem; margin-left: 0.5rem; margin-right: 0.375rem; padding: 0 0.4375rem; border-radius: 999px;
+  font-size: 0.75rem; line-height: 1.25rem; color: rgb(var(--text-secondary));
+  border: 1px solid rgb(var(--border-default)); background: rgb(var(--surface-sunken)); text-decoration: none;
+}
+.milk-tag:hover { color: rgb(var(--text-primary)); border-color: rgb(var(--border-strong)); }
+.milk-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.anomaly-notice {
+  padding: 0.125rem 0.5rem; border-radius: 0.375rem; font-size: 0.75rem;
+  background: rgb(var(--warning-bg)); color: rgb(var(--warning-fg));
+}
+.milk-saved-value { font-size: 0.9375rem; }
+.milk-legend { font-size: 0.75rem; color: rgb(var(--text-muted)); }
+
+.milk-foot { gap: 0.75rem 1.5rem; }
+.milk-foot-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.25rem; min-width: 0; }
+.milk-foot-actions { display: flex; gap: 0.5rem; margin-left: auto; }
+.milk-blocked { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.milk-jump { font-size: 0.875rem; font-weight: 600; text-decoration: underline; color: rgb(var(--text-primary)); }
+.milk-jump:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .milk-bar { padding: 0.5rem; }
+  .milk-by { flex-basis: 100%; }
+  /* The card labels are words, not figures: they inherit monospace from the
+     numeric cells, so they get the body face back. */
+  .milk-sheet .mobile-entry-label { font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; }
+  .milk-sheet .milk-table { border: 0; background: transparent; }
+}
+
+/* Dispatch: milk in before milk out, the hold list, and the two groups. */
+.milk-head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.milk-ext { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; font-weight: 500; color: rgb(var(--text-primary)); text-decoration: underline; text-underline-offset: 2px; }
+.milk-ext svg { width: 0.875rem; height: 0.875rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.milk-balance {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.5rem;
+  padding: 0.75rem 1rem; border-radius: 0.75rem; font-size: 0.9375rem;
+  border: 1px solid rgb(var(--border-subtle)); background: rgb(var(--surface-raised));
+}
+.milk-balance a { margin-left: auto; font-size: 0.875rem; }
+.milk-note { font-size: 0.8125rem; color: rgb(var(--text-secondary)); }
+.milk-hold {
+  display: grid; gap: 0.25rem; padding: 0.75rem 1rem; border-radius: 0.75rem;
+  border: 1px solid rgb(var(--danger-line)); background: rgb(var(--danger-bg)); color: rgb(var(--danger-fg));
+}
+.milk-hold ul { margin: 0; padding-left: 1.125rem; list-style: disc; font-size: 0.9375rem; }
+.milk-group-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem;
+  padding: 0.625rem 0.875rem; border-bottom: 1px solid rgb(var(--border-subtle));
+}
+.milk-group-head h3 { font-size: 0.9375rem; font-weight: 650; color: rgb(var(--text-heading)); }
+.milk-group-head span { font-size: 0.8125rem; color: rgb(var(--text-muted)); }
+.milk-table-optional { border-style: dashed; }
+.milk-table-optional .entry-answer { text-align: right; }
+.milk-table-optional .entry-answer > div { justify-content: flex-end; }
+@media (max-width: 767px) {
+  .milk-balance a { margin-left: 0; }
+  .milk-table-optional .entry-answer { text-align: left; }
+  .milk-table-optional .entry-answer > div { justify-content: flex-start; }
+}
+
+/* ==== HEALTH: the side panel, a saved record read in words, the round ====
+   Moved out of health-page.css (component budget); every rule is scoped to
+   a health-only class. */
+/* ---- The panel ----------------------------------------------------------- */
+.health-panel {
+  display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0;
+  border: 1px solid rgb(var(--border-subtle)); border-radius: 0.75rem; background: rgb(var(--surface-raised));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.10);
+}
+.panel-head {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0.75rem;
+  padding: 0.875rem 1rem 0.75rem 1.25rem; border-bottom: 1px solid rgb(var(--border-hairline));
+}
+.panel-head h3 { font-size: 1.0625rem; font-weight: 650; color: rgb(var(--text-heading)); }
+.panel-head h3:focus { outline: none; }
+.panel-subject { margin-top: 0.125rem; font-size: 0.875rem; color: rgb(var(--text-secondary)); }
+.panel-back { display: none !important; }
+.panel-close { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.5rem; color: rgb(var(--text-secondary)); }
+.panel-close:hover { background: rgb(var(--surface-sunken)); color: rgb(var(--text-primary)); }
+.panel-close:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 1px; }
+.panel-close svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.panel-body { display: grid; gap: 1rem; align-content: start; padding: 1rem 1.25rem 1.25rem; overflow-y: auto; min-height: 0; }
+.panel-card { display: grid; gap: 0.125rem; padding: 0.625rem 0.75rem; border-radius: 0.5rem; background: rgb(var(--surface-sunken)); }
+.panel-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.25rem; }
+.panel-body .rows { grid-template-columns: minmax(0, 1fr); }
+.date-today { margin-top: -0.5rem; justify-self: start; }
+
+/* A saved record, read. */
+.hv-facts { display: grid; gap: 0.5rem; margin: 0; }
+.hv-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.75rem; }
+.hv-facts dt { font-size: 0.8125rem; color: rgb(var(--text-secondary)); }
+.hv-facts dd { margin: 0; font-size: 0.9375rem; color: rgb(var(--text-primary)); overflow-wrap: anywhere; white-space: pre-wrap; }
+.hv-withdrawals { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.hv-recorded { font-size: 0.8125rem; color: rgb(var(--text-muted)); }
+.hv-ids { font-size: 0.75rem; color: rgb(var(--text-muted)); }
+.hv-ids summary { cursor: pointer; width: max-content; }
+.hv-ids p { overflow-wrap: anywhere; }
+.hv-rev { display: grid; gap: 0.25rem; padding-top: 0.75rem; border-top: 1px solid rgb(var(--border-hairline)); }
+.hv-rev:first-child { padding-top: 0; border-top: 0; }
+.hv-changes { margin: 0; padding-left: 1.125rem; list-style: disc; font-size: 0.875rem; color: rgb(var(--text-secondary)); }
+
+/* Defer / Missed / Cancelled as one choice. */
+.action-seg { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.action-seg button {
+  padding: 0.4375rem 0.75rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500;
+  border: 1px solid rgb(var(--border-default)); color: rgb(var(--text-primary)); background: rgb(var(--surface-raised));
+}
+.action-seg button[aria-pressed='true'] { background: rgb(var(--fill-brand)); border-color: transparent; color: rgb(var(--text-on-fill)); font-weight: 600; }
+.action-seg button:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }
+#health-action label, .health-round label { display: grid; gap: 0.25rem; }
+
+.health-back {
+  display: inline-flex; align-items: center; gap: 0.25rem; width: max-content;
+  font-size: 0.875rem; color: rgb(var(--text-secondary)); text-decoration: underline; text-underline-offset: 2px;
+}
+.health-back:hover { color: rgb(var(--text-primary)); }
+.health-back svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- The vaccination round, its own view ---------------------------------- */
+.health-round {
+  display: grid; gap: 0.75rem; padding: 1.25rem; border-radius: 0.75rem;
+  border: 1px solid rgb(var(--border-subtle)); background: rgb(var(--surface-raised));
+}
+.round-shared { display: grid; gap: 0.875rem 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+.round-find { display: grid; gap: 0.375rem; max-width: 24rem; }
+.round-rows { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgb(var(--border-hairline)); }
+.round-row {
+  display: grid; grid-template-columns: 12rem minmax(10rem, 14rem) repeat(2, minmax(0, 14rem)); gap: 0.5rem 1rem; align-items: end;
+  padding: 0.5rem 0; border-bottom: 1px solid rgb(var(--border-hairline));
+}
+.round-row[hidden] { display: none; }
+.round-animal { align-self: center; font-weight: 500; }
+.round-confirm { display: flex !important; gap: 0.5rem; align-items: baseline; }
+
+.health-round label > input:not([type="checkbox"]), .health-round label > select { width: 100%; }
+
+/* ---- Milk analytics, phone: one card per animal ---------------------------
+   Here and not in analytics-page.css, which sits against the 8 kB component
+   budget. A four-column table broke "Fully measured days" into four lines at
+   390px; a card keeps each figure beside its own label. */
+@media (max-width: 639px) {
+  app-analytics-page .animal-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  app-analytics-page .animal-table, app-analytics-page .animal-table tbody { display: block; }
+  app-analytics-page .animal-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; padding: 0.75rem 0.875rem; }
+  app-analytics-page .animal-table tbody tr + tr { border-top: 1px solid rgb(var(--border-hairline)); }
+  app-analytics-page .animal-table td { display: block; padding: 0; text-align: left; }
+  app-analytics-page .animal-table td:first-child { grid-column: 1 / -1; font-weight: 500; }
+  app-analytics-page .animal-table td[data-label]:not(:first-child)::before {
+    content: attr(data-label); display: block; font-family: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; color: rgb(var(--text-muted));
+  }
+  app-analytics-page .animal-table td[colspan] { grid-column: 1 / -1; }
+}

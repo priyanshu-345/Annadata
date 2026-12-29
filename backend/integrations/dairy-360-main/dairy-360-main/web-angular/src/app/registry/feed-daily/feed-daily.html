@@ -1,0 +1,470 @@
+
+    <div data-page-layout="entry" class="feed-day mx-auto max-w-[760px] space-y-5">
+      <!-- A day's account names the day, says whether it is saved, and carries
+           the saved record's own actions. Cancel and Back both return to Days. -->
+      <header class="space-y-2">
+        <a appTextLink class="text-sm" routerLink="/feed/daily" data-role="feed-back">Back to days</a>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 appPageHeading>{{ heading() }}</h2>
+              @if (loaded()) {
+                <span appBadge [tone]="standing().tone" data-role="feed-day-standing">{{ standing().label }}</span>
+              }
+            </div>
+            <p appHelp>One account for the day. Unknown quantities and unspecified recipients are valid.</p>
+          </div>
+          <label class="block"
+            ><span appFieldLabel>Day</span
+            ><input
+              appInput
+              type="date"
+              name="on"
+              [value]="draft.on"
+              [attr.max]="today"
+              (keydown)="dayKey($event)"
+              (pointerdown)="dayPointer()"
+              (change)="dayChanged()"
+              (blur)="leaveDay()"
+              required
+          /></label>
+        </div>
+        @if (dayNote(); as note) {
+          <p appHelp role="status">{{ note }}</p>
+        }
+        @if (loaded() && draft.id) {
+          <p appHelp size="xs" data-role="feed-provenance">{{ savedLine() }}</p>
+          <div class="flex flex-wrap gap-2">
+            @if (review) {
+              <button appButton variant="secondary" type="button" (click)="beginEdit()">Edit account</button>
+            }
+            <button appButton variant="secondary" type="button" [attr.aria-expanded]="historyOpen" (click)="toggleHistory()">
+              Correction history
+            </button>
+            <button appButton variant="secondary" type="button" (click)="confirmRemoval()">Remove summary</button>
+          </div>
+        }
+      </header>
+      @if (loadError()) {
+        <p appErrorPanel>{{ loadError() }}</p>
+        <button appButton variant="secondary" (click)="load()">Retry loading</button>
+      }
+      @if (loaded()) {
+        @if (historyOpen) {
+          <app-feed-history heading="Correction history" [revisions]="revisions()" [failed]="historyError()" [name]="recordName" (closed)="toggleHistory()" />
+        }
+        @if (removing) {
+          <div appCard class="space-y-3" data-role="feed-removal">
+            <p>Remove only this day's summary? Its audit trail remains, and the day returns to not recorded.</p>
+            <div class="flex flex-wrap gap-2">
+              <button appButton type="button" (click)="remove()" [appButtonDisabled]="!session.ready() || state.submitting()">Confirm removal</button>
+              <button appButton variant="secondary" type="button" [disabled]="state.locked()" (click)="removing = false">Keep summary</button>
+            </div>
+          </div>
+        }
+        <!-- Item and purchase forms open HERE, above the account, under the
+             buttons that ask for them -- never below the page's last control.
+             They are outside the account's <form>: a form cannot nest. -->
+        @if (copyOffered()) {
+          <div class="feed-day-tools" data-role="copy-day">
+            <label class="feed-day-tools"
+              ><span appHelp>Fed the same as another day?</span
+              ><select appInput name="copyFrom" [(ngModel)]="copyFrom">
+                @for (d of otherDays(); track d.id) {
+                  <option [value]="d.on">{{ copyLabel(d) }}</option>
+                }
+              </select></label
+            >
+            <button appButton variant="secondary" size="sm" type="button" data-role="copy-day-go" (click)="copyChosenDay()">Copy to this day</button>
+          </div>
+        }
+        @if (!review && copyNote(); as note) {
+          <p appHelp role="status">{{ note }}</p>
+        }
+        @if (!review) {
+          <div class="feed-day-tools">
+            <p appHelp>Missing an item or a delivery?</p>
+            <button appButton variant="secondary" size="sm" type="button" (click)="openNested('items')">Create feed item</button>
+            <button appButton variant="secondary" size="sm" type="button" (click)="openNested('purchases')">Record purchase</button>
+          </div>
+        }
+        @if (nested) {
+          <div data-editor-slot="nested">
+            <app-feed-editor
+              #nestedEditor
+              [entity]="nested"
+              [items]="items()"
+              (saved)="nestedSaved($event)"
+              (cancelled)="nested = ''"
+              (addItem)="openNestedItem()"
+            />
+          </div>
+        }
+        @if (nestedItem) {
+          <div data-editor-slot="nested-item">
+            <app-feed-editor
+              #nestedItemEditor
+              entity="items"
+              (saved)="itemSaved($event)"
+              (cancelled)="nestedItem = false"
+            />
+          </div>
+        }
+        @if (purchaseSaved()) {
+          <p appCard>
+            Purchase saved independently. Cancelling this daily form leaves it available.
+            <a [routerLink]="['/feed/purchases', purchaseSaved()]" class="underline"
+              >Review purchase</a
+            >. Add its feed line explicitly if given.
+          </p>
+        }
+        <form
+          [appWriteLock]="state"
+          class="space-y-5"
+          (ngSubmit)="review ? save() : reviewDraft()"
+          (input)="clearRefusal()"
+          data-role="feed-daily-form"
+        >
+          @if (!review) {
+            <section appCard class="space-y-4">
+              <h3 class="font-medium">Fresh fodder</h3>
+              <label class="block"
+                ><span appFieldLabel>Fresh fodder account</span
+                ><select
+                  appInput
+                  name="fresh_status"
+                  [(ngModel)]="draft.fresh_status"
+                  (ngModelChange)="freshChanged()"
+                >
+                  <option value="">Choose an answer</option>
+                  <option value="given">Given — add source line below</option>
+                  <option value="none">None given</option>
+                  <option value="unknown">Unknown</option>
+                </select></label
+              >
+              <label class="block"
+                ><span appFieldLabel>Fresh-fodder supply assessment</span
+                ><select appInput name="assessment" [(ngModel)]="draft.assessment">
+                  <option value="">Choose assessment</option>
+                  @for (a of assessments; track a) {
+                    <option [value]="a">{{ words(a) }}</option>
+                  }
+                </select></label
+              >
+              <p appHelp>
+                Your assessment of fresh-fodder supply; no nutritional adequacy is calculated.
+              </p>
+              @if (draft.assessment === 'short') {
+                <button
+                  appButton
+                  variant="secondary"
+                  type="button"
+                  (click)="openNested('purchases')"
+                >
+                  Add a purchase for the shortfall
+                </button>
+              }
+            </section>
+            <section appCard class="space-y-4">
+              <h3 class="font-medium">Additional feed</h3>
+              <label class="block"
+                ><span appFieldLabel>Additional-feed account</span
+                ><select appInput name="additional_status" [(ngModel)]="draft.additional_status">
+                  <option value="">Choose an answer</option>
+                  <option value="given">Given — add lines below</option>
+                  <option value="none">None given</option>
+                  <option value="unknown">Unknown</option>
+                </select></label
+              >
+            </section>
+            @for (l of draft.lines; track l; let i = $index) {
+              <details appCard class="space-y-4" [open]="!l.id && !folded.has(l)" data-role="feeding-line">
+                <summary class="cursor-pointer font-medium">
+                  {{ itemName(l.item_id) || 'New feed line' }} ·
+                  {{ l.quantity === null ? 'unmeasured' : l.quantity + ' ' + l.unit }} ·
+                  {{ words(l.recipients) }}
+                </summary>
+                <label class="block"
+                  ><span appFieldLabel>Item</span
+                  ><select
+                    appInput
+                    [name]="'item' + i" [attr.name]="'item' + i"
+                    [(ngModel)]="l.item_id"
+                    (ngModelChange)="l.sources = []"
+                  >
+                    <option value="">Choose item</option>
+                    @for (item of items(); track item.id) {
+                      <option [value]="item.id">
+                        {{ item.label }}{{ item.archived ? ' (archived)' : '' }}
+                      </option>
+                    }
+                  </select></label
+                >
+                <fieldset class="space-y-2">
+                  <legend appFieldLabel>Sources — select all that apply</legend>
+                  @if (category(l.item_id) === 'fresh_fodder') {
+                    @for (c of suggestedCrops(); track c.id) {
+                      <label class="flex gap-2 text-sm"
+                        ><input
+                          type="checkbox"
+                          [name]="'source' + i"
+                          [checked]="hasSource(l, 'crop', c.id)"
+                          (change)="toggleSource(l, 'crop', c.id)"
+                        />{{ c.label }} · {{ c.status }}{{ c.archived ? ' · archived' : '' }}</label
+                      >
+                    }
+                  }
+                  @for (p of purchases(); track p.id) {
+                    @if (offered(p, l)) {
+                      <label class="flex gap-2 text-sm"
+                        ><input
+                          type="checkbox"
+                          [name]="'source' + i"
+                          [checked]="hasSource(l, 'purchase', p.id)"
+                          (change)="toggleSource(l, 'purchase', p.id)"
+                        />Purchase {{ delivery(p) }} · {{ p.supplier || 'supplier unspecified' }}</label
+                      >
+                    }
+                  }
+                  @for (k of ['purchased', 'other', 'unknown']; track k) {
+                    <label class="flex gap-2 text-sm"
+                      ><input
+                        type="checkbox"
+                        [name]="'source' + i"
+                        [checked]="hasSource(l, k, null)"
+                        (change)="toggleSource(l, k, null)"
+                      />{{
+                        k === 'purchased'
+                          ? 'Purchased stock (no linked invoice)'
+                          : k === 'other'
+                            ? 'Other source'
+                            : 'Unknown source'
+                      }}</label
+                    >
+                  }
+                </fieldset>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <label
+                    ><span appFieldLabel>Quantity (optional)</span
+                    ><input
+                      appInput
+                      type="number"
+                      step="any"
+                      [name]="'quantity' + i" [attr.name]="'quantity' + i"
+                      [(ngModel)]="l.quantity"
+                      class="w-full" /></label
+                  ><label
+                    ><span appFieldLabel>Unit</span
+                    ><input appInput [name]="'unit' + i" [attr.name]="'unit' + i" [(ngModel)]="l.unit" class="w-full"
+                  /></label>
+                </div>
+                <p appHelp>
+                  {{
+                    l.quantity === null
+                      ? 'Unmeasured — no quantity will be inferred.'
+                      : 'Quantity of feed only; preparation water is excluded.'
+                  }}
+                </p>
+                <label class="block"
+                  ><span appFieldLabel>Recipients</span
+                  ><select
+                    appInput
+                    [name]="'recipients' + i" [attr.name]="'recipients' + i"
+                    [(ngModel)]="l.recipients"
+                    (ngModelChange)="refreshLine(l)"
+                  >
+                    <option value="unspecified">Unspecified</option>
+                    <option value="milking">Milking group</option>
+                    <option value="herd">Whole herd</option>
+                    <option value="selected">Selected animals</option>
+                  </select></label
+                >
+                @if (l.recipients === 'selected') {
+                  @for (a of suggestions().herd; track a.id) {
+                    <label class="flex gap-2 text-sm"
+                      ><input
+                        type="checkbox"
+                        [checked]="l.animal_ids.includes(a.id)"
+                        (change)="toggleAnimal(l, a.id)"
+                      />{{ a.id }} {{ a.name }}</label
+                    >
+                  }
+                }
+                @if (l.recipients !== 'unspecified') {
+                  <p appHelp>
+                    Recipients: {{ recipientNames(l) || 'Empty set' }}. Saved snapshots are not
+                    updated automatically.
+                  </p>
+                  <button appButton variant="secondary" type="button" (click)="refreshLine(l)">
+                    Refresh from this date
+                  </button>
+                  <label class="flex gap-2 text-sm"
+                    ><input
+                      type="checkbox"
+                      [name]="'confirmed' + i" [attr.name]="'confirmed' + i"
+                      [(ngModel)]="l.recipients_confirmed"
+                    />I confirm these recipients</label
+                  >
+                }
+                <label class="block"
+                  ><span appFieldLabel>Preparation</span
+                  ><select appInput [name]="'preparation' + i" [attr.name]="'preparation' + i" [(ngModel)]="l.preparation">
+                    @for (p of ['unknown', 'dry', 'water_mixed', 'other']; track p) {
+                      <option [value]="p">{{ words(p) }}</option>
+                    }
+                  </select></label
+                >
+                <label class="block"
+                  ><span appFieldLabel>Stated purpose (optional)</span
+                  ><input appInput [name]="'purpose' + i" [attr.name]="'purpose' + i" [(ngModel)]="l.purpose" class="w-full"
+                /></label>
+                <label class="block"
+                  ><span appFieldLabel>Notes / exceptions (optional)</span
+                  ><textarea
+                    appInput
+                    [name]="'lineNotes' + i" [attr.name]="'lineNotes' + i"
+                    [(ngModel)]="l.notes"
+                    class="w-full"
+                  ></textarea>
+                </label>
+                <button
+                  appButton
+                  variant="secondary"
+                  type="button"
+                  (click)="removeLine(i)"
+                >
+                  Remove line
+                </button>
+              </details>
+            }
+            <button appButton variant="secondary" type="button" data-role="add-feed-line" (click)="addLine()">
+              Add feed line
+            </button>
+            <p appHelp>
+              Common items such as wanda, khall and silage are choices, not presumed feeding.
+            </p>
+            <label class="block"
+              ><span appFieldLabel>Day notes (optional)</span
+              ><textarea appInput name="notes" [(ngModel)]="draft.notes" class="w-full"></textarea>
+            </label>
+            <label class="block"
+              ><span appFieldLabel>Source reference (optional)</span
+              ><input appInput name="source_ref" [(ngModel)]="draft.source_ref" class="w-full"
+            /></label>
+          } @else {
+            <section appCard class="space-y-3" tabindex="-1" data-role="feed-review">
+              <h3 appSectionHeading>{{ savedView ? 'Saved account' : 'Check before saving' }}</h3>
+              <p>
+                Fresh fodder: {{ words(draft.fresh_status).toLowerCase() || 'not answered' }} · supply
+                {{ words(draft.assessment).toLowerCase() || 'not assessed' }}. Additional feed:
+                {{ words(draft.additional_status).toLowerCase() || 'not answered' }}.
+              </p>
+              <p>
+                {{
+                  [draft.fresh_status, draft.additional_status, draft.assessment].includes(
+                    'unknown'
+                  )
+                    ? 'Partial account'
+                    : 'Recorded feeding account'
+                }}
+              </p>
+              @for (l of draft.lines; track l) {
+                <div class="border-t border-line-subtle pt-3">
+                  <strong>{{ itemName(l.item_id) }}</strong>
+                  <p>{{ sourceNames(l) }}</p>
+                  <p>
+                    {{ l.quantity === null ? 'Unmeasured' : l.quantity + ' ' + l.unit }} ·
+                    {{ words(l.preparation).toLowerCase() }}
+                  </p>
+                  <p>
+                    {{
+                      l.recipients === 'unspecified'
+                        ? 'Recipients not specified'
+                        : words(l.recipients) +
+                          ': ' +
+                          (recipientNames(l) || 'No recipients selected')
+                    }}
+                  </p>
+                  <p>{{ l.purpose }} {{ l.notes }}</p>
+                </div>
+              }
+              <p>{{ draft.notes }}</p>
+              <p appHelp>
+
+                @if (!savedView) {
+                  {{
+                    originalRecord
+                      ? 'This correction will be recorded by'
+                      : 'This entry will be recorded by'
+                  }}
+                  {{ session.recordedBy() }} · {{ words(session.sourceForm() ?? '') }} ·
+                  {{ draft.source_ref || 'no source reference' }}
+                }
+              </p>
+            </section>
+          }
+          @if (localError) {
+            <p appErrorPanel role="alert">{{ localError }}</p>
+          }
+          @if (state.error(); as e) {
+            @if (e.code !== 'incomplete_day') {
+              <p appErrorPanel role="alert">{{ e.message }}</p>
+            }
+            @if (e.code === 'feed_conflict') {
+              <button appButton variant="secondary" type="button" (click)="loadLatest()">
+                Load latest alongside my draft
+              </button>
+            }
+          }
+          @if (latest()) {
+            <section appCard>
+              <h3>Latest saved account</h3>
+              <p appHelp>
+                Original revision {{ originalRecord?.revision }}; your draft is still based on
+                revision {{ draft.revision }}.
+              </p>
+              <p>{{ day(latest()?.on) }} · revision {{ latest()?.revision }} · {{ latest()?.notes }}</p>
+              <p appHelp>What it changed:</p>
+              <app-feed-change-list [changes]="latestChanges()" />
+              <button appButton variant="secondary" type="button" (click)="adoptLatest()">
+                Discard draft and load latest
+              </button>
+              <button appButton variant="secondary" type="button" (click)="latest.set(null)">
+                Keep my draft
+              </button>
+            </section>
+          }
+          <!-- The form's actions stay in reach on a long account. -->
+          <div class="feed-day-actions" data-role="feed-day-actions">
+            @if (!session.ready() && (!savedView || removing)) {
+              <app-session-required what="this feeding summary" />
+            }
+            <div class="flex flex-wrap items-center gap-2">
+              @if (session.ready() && !savedView) {
+                <button
+                  appButton
+                  type="submit"
+                  [appButtonDisabled]="state.submitting() || nested !== '' || !writer.meaningful()"
+                  [busy]="state.submitting()"
+                >
+                  {{
+                    state.submitting()
+                      ? 'Saving…'
+                      : review
+                        ? 'Save feeding summary'
+                        : 'Review feeding summary'
+                  }}
+                </button>
+              }
+              @if (review && !savedView) {
+                <button appButton variant="secondary" type="button" (click)="beginEdit()">Back to editing</button>
+              }
+              <a routerLink="/feed/daily" appButton variant="secondary" data-role="feed-day-cancel">{{ savedView ? 'Back to days' : 'Cancel' }}</a>
+              @if (session.ready() && !savedView && !writer.meaningful()) {
+                <span appHelp size="xs">No changes to save.</span>
+              }
+            </div>
+          </div>
+        </form>
+      }
+    </div>

@@ -1,0 +1,164 @@
+// Animal registry -- replay protection for the write routes.
+//
+// PURE: no `../db`, no express. The store is a data structure and the hash is a
+// function; routes.ts does the HTTP part. That keeps this testable without a
+// server and keeps the harness-isolation assertion in registry.harness.test.ts
+// true (no harness-reachable module may name '../db').
+//
+// ---------------------------------------------------------------------------
+// WHAT THIS CLOSES, AND WHAT IT DOES NOT
+// ---------------------------------------------------------------------------
+// Double-submit was confirmed possible by execution, not inferred: the same
+// payload posted twice produced BD-0001 and BD-0002, and identical notes and
+// dry-offs produced two events each. The client disables its submit button
+// while a request is in flight, which stops a fast double-click on one live
+// form and nothing else. `/add` is the dangerous one -- it mints a fresh serial
+// with no calving flow involved, so it produces exactly the permanent duplicate
+// that merge/supersede does not yet exist to repair.
+//
+// STORAGE IS AN IN-PROCESS MAP, DELIBERATELY, AND HERE IS THE HOLE.
+// Keys do not survive a server restart. `npm run dev -w server` is `tsx watch`,
+// so the server restarts on every file save: a save between an original write
+// and its replay loses the key and the replay writes again. That is not a
+// hazard mid-transcription -- nobody edits source while typing a herd in -- but
+// it is real during development and it is stated here rather than discovered.
+//
+// The alternative was a SQLite table, which means a migration. That would put
+// request plumbing into the schema of the one database in this repo holding
+// records that cannot be regenerated, to close a window measured in seconds on
+// a single-user localhost app. Not worth it. If the app ever grows a second
+// writer or a real deployment, this is the decision to revisit first.
+//
+// Also not covered, and for a different reason: a refresh-and-resubmit, or a
+// second browser tab. Those get a fresh FormState and therefore a fresh key, so
+// no server-side store can recognise them. The only thing that would is
+// deriving the key from the payload -- and that breaks worse, because two
+// genuinely distinct animals with no name, the same sex and the same arrival
+// year post an identical body. That is not hypothetical; it is the roster pass.
+
+import { createHash } from 'node:crypto';
+
+/** The header. Lower-case because Node normalises incoming header names. */
+export const IDEMPOTENCY_HEADER = 'idempotency-key';
+
+/**
+ * How many completed writes to remember.
+ *
+ * Twenty animals with a few events each is on the order of 100 writes in a
+ * sitting, so this never evicts in practice. The cap exists so a long-running
+ * process cannot grow without bound, not to expire anything.
+ *
+ * DELIBERATELY NO TTL. A time limit would only manufacture a window in which a
+ * replay silently duplicates, and there is no memory pressure here to justify
+ * buying that risk. An entry leaves because 500 newer ones arrived, or because
+ * the process did.
+ */
+export const MAX_REMEMBERED = 500;
+
+/**
+ * Separator for the composite (key, body) map key. See id() below for why NUL,
+ * and why it is an escape rather than a literal byte.
+ */
+const SEPARATOR = '\u0000';
+
+/** A response worth replaying: the status and the exact body that was sent. */
+export interface StoredResponse {
+  status: number;
+  body: unknown;
+}
+
+/**
+ * Canonical JSON with recursively sorted keys.
+ *
+ * The parsed body is re-serialised rather than hashing the raw request text,
+ * because `express.json()` has already consumed the stream by the time a route
+ * sees it. Sorting makes the hash independent of key order, so a client that
+ * serialises its fields in a different order on a retry still gets recognised.
+ */
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+}
+
+export function bodyHash(body: unknown): string {
+  return createHash('sha256').update(canonicalJson(body)).digest('hex');
+}
+
+/**
+ * Completed writes, keyed by the client's key AND the body it sent.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THE BODY IS PART OF THE KEY
+ * ---------------------------------------------------------------------------
+ * It makes the client's job trivial and removes a whole error case. The client
+ * mints a key on first submit, reuses it while a refusal is on screen, and
+ * clears it on success. So the retry paths fall out:
+ *
+ *   retry after a network error   -> same key, same body  -> replayed. THE ONE
+ *                                    THAT MATTERS: the first request may have
+ *                                    succeeded and failed in transit.
+ *   failed submit, edit, resubmit -> same key, body differs -> a new entry,
+ *                                    processed normally. No client wiring, and
+ *                                    no "you reused a key" error to explain.
+ *
+ * Keying on the key alone would force a choice between rejecting the second
+ * case as client misuse, or -- far worse -- returning the first request's
+ * result for a payload that was since corrected.
+ *
+ * ONLY SUCCESSES ARE STORED. A 400 refusal wrote nothing, so there is nothing
+ * to protect; and remembering a transient failure would turn it into a
+ * permanent one for that key, which is the opposite of what a retry needs.
+ */
+export class IdempotencyStore {
+  /** Insertion-ordered, so the oldest entry is the first key. */
+  private readonly entries = new Map<string, StoredResponse>();
+
+  private static id(key: string, hash: string): string {
+    // NUL as the separator, the convention intervals.ts already uses for a
+    // composite map key: it cannot occur in a header value or a hex digest, so
+    // no key can collide with another by straddling the join. Written as an
+    // ESCAPE rather than a literal control byte -- a raw NUL makes git treat the
+    // whole source file as binary, which turns every future diff of this file
+    // into "Bin 7404 bytes" and hides exactly the logic worth reviewing.
+    return `${key}${SEPARATOR}${hash}`;
+  }
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  /** The stored response for this exact (key, body), or undefined. */
+  get(key: string, hash: string): StoredResponse | undefined {
+    const id = IdempotencyStore.id(key, hash);
+    const hit = this.entries.get(id);
+    if (hit === undefined) return undefined;
+    // Re-insert so eviction is least-recently-USED rather than oldest-written.
+    // A key being replayed is evidence it is still live.
+    this.entries.delete(id);
+    this.entries.set(id, hit);
+    return hit;
+  }
+
+  remember(key: string, hash: string, response: StoredResponse): void {
+    const id = IdempotencyStore.id(key, hash);
+    this.entries.delete(id);
+    this.entries.set(id, response);
+    while (this.entries.size > MAX_REMEMBERED) {
+      const oldest = this.entries.keys().next();
+      if (oldest.done === true) break;
+      this.entries.delete(oldest.value);
+    }
+  }
+}
+
+/** The refusal prose for a write with no key. Written to teach a client author. */
+export const MISSING_KEY_MESSAGE =
+  `this write requires an '${IDEMPOTENCY_HEADER}' header. It is refused rather than ` +
+  `accepted unprotected: without a key, a double click, a refresh-and-resubmit or a ` +
+  `retry after a network error can each append a second event or mint a second animal, ` +
+  `and nothing in this registry can merge two animals back together. Send any value that ` +
+  `is stable across retries of the same submission and fresh for a new one.`;

@@ -79,6 +79,7 @@ export const Footer: React.FC = () => {
               <li><Link to="/land-measurer" className="hover:text-white transition-colors">GPS Fields Measure</Link></li>
               <li><Link to="/geopulse" className="hover:text-white transition-colors">GeoPulse Timeline</Link></li>
               <li><Link to="/soil" className="hover:text-white transition-colors">Soil Health &amp; AgroLens</Link></li>
+              <li><Link to="/dairy" className="hover:text-white transition-colors">Smart Dairy &amp; Cattle AI</Link></li>
               <li><Link to="/farm-profile" className="hover:text-white transition-colors">My Profile &amp; Plots</Link></li>
               <li><Link to="/irrigation" className="hover:text-white transition-colors">Smart Irrigation</Link></li>
             </ul>
@@ -106,6 +107,7 @@ export const Footer: React.FC = () => {
             </h3>
             <ul className="space-y-1.5 text-xs">
               <li><Link to="/bori-counter" className="hover:text-white transition-colors">Live Bori Box Counter</Link></li>
+              <li><Link to="/quality-grading" className="hover:text-white transition-colors">AI Quality Grading &amp; Buyers</Link></li>
               <li><Link to="/mandi" className="hover:text-white transition-colors">Mandi Prices &amp; Profit</Link></li>
               <li><Link to="/export" className="hover:text-white transition-colors">Export &amp; QR Passport</Link></li>
               <li><Link to="/veridian-trace" className="hover:text-white transition-colors">Veridian Trace (APK)</Link></li>

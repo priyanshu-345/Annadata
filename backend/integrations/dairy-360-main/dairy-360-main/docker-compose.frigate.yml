@@ -1,0 +1,202 @@
+# Cycle 7 step 1 — throwaway Frigate + MQTT stack for live payload-shape
+# validation. See docs/records/cycle-7-live-camera-validation.md.
+#
+# This is NOT a deployment. It exists to make one real Frigate instance emit
+# real `frigate/events` messages for a defined test window so their shape can be
+# diffed against FARM_EVENTS.md. Compute placement is explicitly not decided
+# here (handover doc § out of scope).
+#
+# A separate file rather than a service added to something existing, for the
+# same reason docker-compose.langfuse.yml is separate: dairy-360 itself has NO
+# docker services (it runs via npm/tsx), so there is nothing to add to. Bring it
+# up and down independently:
+#
+#   docker compose -f docker-compose.frigate.yml up -d
+#   docker compose -f docker-compose.frigate.yml down -v
+#
+# Credentials: Frigate substitutes any `{FRIGATE_*}` placeholder in its config
+# from the environment, so the camera's address and RTSP credentials live in
+# .env and never in a committed file. Set these in .env before starting:
+#
+#   FRIGATE_CAM_HOST=192.168.x.x
+#   FRIGATE_CAM_USER=...
+#   FRIGATE_CAM_PASS=...
+#   FRIGATE_CAM_PATH=/onvif1        # or /onvif2 for the sub-stream
+#
+# NOTE: mosquitto is reachable from the host at localhost:1883, which is what
+# `npm run capture:frigate` connects to by default. The capture script runs on
+# the HOST, not in a container, so it needs no docker networking.
+
+# An explicit project name, isolated from docker-compose.langfuse.yml.
+# Without a `name:` a file defaults to the DIRECTORY name, which once put both
+# files in ONE compose project: `docker compose -f docker-compose.frigate.yml ps`
+# then reported the Langfuse containers as orphans, and a stray
+# `--remove-orphans` would have deleted the observability stack. Naming this
+# project separately keeps `down -v` here incapable of touching anything
+# Langfuse owns.
+#
+# Both files now pin a name (`frigate-capture` here, `dairy-360` there), so
+# neither depends on what the checkout is called any more -- which is what made
+# the dairy-agent -> dairy-360 rename safe. The hazard below is unchanged
+# regardless, because `-p` still outranks both.
+#
+# ---------------------------------------------------------------------------
+# NEVER pass `-p` / `--project-name` to this file. Never set
+# COMPOSE_PROJECT_NAME either.
+# ---------------------------------------------------------------------------
+# Compose resolves the project name in this order, highest first:
+#   1. the `-p` flag            <- overrides everything below
+#   2. COMPOSE_PROJECT_NAME     <- overrides the line below
+#   3. this file's `name:`
+#   4. the directory name -- no longer reachable, since both files pin a `name:`
+#
+# So `-p dairy-360 -f docker-compose.frigate.yml down` aims this stack's
+# teardown squarely at Langfuse's project and tries to remove its network. That
+# has already been attempted once during Cycle 7 (as `-p dairy-agent`, the
+# project's name at the time) and only failed because the network was still in
+# use. There is no reason to pass `-p` here: the file names its own project.
+#
+# Levels 2-4 are asserted by server/src/farm/captureStack.test.ts. Level 1
+# cannot be tested -- it is a flag someone types -- hence this comment.
+name: frigate-capture
+
+services:
+  # Frigate needs an external broker; it does not ship one. Anonymous access is
+  # acceptable here per open decision 3 (trusted home network, test window
+  # only) and is the reason this stack must not be left running afterwards.
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: frigate-mosquitto
+    restart: unless-stopped
+    ports:
+      # Bound to LOOPBACK, not 0.0.0.0. The broker allows anonymous connections
+      # (see mosquitto/mosquitto.conf), so publishing it to every interface
+      # would expose an unauthenticated broker to the whole LAN. The capture
+      # script runs on the host, so loopback is all it needs; Frigate reaches it
+      # container-to-container over the compose network, which this does not
+      # affect.
+      - '127.0.0.1:1883:1883'
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:stable
+    container_name: frigate-capture
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    # Frigate writes its own cache and needs a decent shm for the detect
+    # process. 128mb is comfortable for one low-resolution camera.
+    shm_size: '128mb'
+    ports:
+      # Loopback for the same reason as the broker above: this UI is only ever
+      # opened from the machine running the stack. Frigate does require auth and
+      # generates an admin password on first start, so this is defence in depth
+      # rather than the only control.
+      - '127.0.0.1:5000:5000' # web UI — confirms the RTSP feed decodes
+    volumes:
+      # NOT read-only: Frigate migrates its own config file in place on startup
+      # and logs "Config file is read-only, unable to migrate config file." if it
+      # cannot. frigate/config.yml is a gitignored local copy of the committed
+      # example, so letting Frigate rewrite it costs nothing.
+      - ./frigate/config.yml:/config/config.yml
+      # Named volumes, so `down -v` genuinely discards everything this pass
+      # produced. Recordings are not the deliverable; the MQTT payloads are.
+      - frigate_media:/media/frigate
+      - frigate_data:/config/model_cache
+    environment:
+      FRIGATE_CAM_HOST: ${FRIGATE_CAM_HOST:?set FRIGATE_CAM_HOST in .env}
+      FRIGATE_CAM_USER: ${FRIGATE_CAM_USER:?set FRIGATE_CAM_USER in .env}
+      FRIGATE_CAM_PASS: ${FRIGATE_CAM_PASS:?set FRIGATE_CAM_PASS in .env}
+      FRIGATE_CAM_PATH: ${FRIGATE_CAM_PATH:-/onvif1}
+
+  # ==========================================================================
+  # Cycle 7 FU-3 — Double Take + a face detector.
+  # ==========================================================================
+  # Added to THIS file rather than a docker-compose.doubletake.yml on purpose.
+  # A second compose file would land in its own project and its own network
+  # (captureStack.test.ts requires a distinct `name:` per file), and Double Take
+  # would then have no service-name route to Frigate or the broker. Cross-project
+  # docker networking is exactly the complexity a bounded demo should not buy.
+  # The existing project-isolation guard covers these services for free.
+  #
+  # These two are only needed for the FU-3 window. `--scale` them to zero, or
+  # just run the whole stack for the window and tear it down; the Frigate-only
+  # FU-1 runbook still works unchanged because nothing above depends on them.
+
+  deepstack:
+    # DeepStack, not CompreFace. CompreFace publishes no arm64 image (latest is
+    # 2023-08, linux/amd64 only) and this is an Apple Silicon machine, so it
+    # would run under qemu emulation. deepquestai/deepstack:arm64 is native --
+    # verified with `docker image inspect` and smoke-tested end to end.
+    #
+    # The image is from 2022-01 and unmaintained. That is acceptable for a
+    # throwaway window and is NOT acceptable for anything that outlives it.
+    image: deepquestai/deepstack:arm64
+    platform: linux/arm64
+    container_name: frigate-deepstack
+    restart: unless-stopped
+    environment:
+      # Face detection + recognition only. No object/scene detection: this
+      # stack has Frigate for that, and every extra model is extra startup
+      # time and memory for nothing.
+      VISION-FACE: 'True'
+    volumes:
+      # ====================================================================
+      # A NAMED VOLUME, NEVER A BIND MOUNT INTO THE REPO.
+      # ====================================================================
+      # This is where face EMBEDDINGS live. A bind mount would put biometric
+      # data inside the working tree, one `git add -A` away from being
+      # committed to a public repo. A named volume is destroyed by `down -v`,
+      # which is what makes "nothing survives the window" true rather than
+      # aspirational. Asserted by server/src/farm/doubleTakeStack.test.ts.
+      - deepstack_data:/datastore
+    ports:
+      # Loopback only. Double Take reaches it over the compose network and does
+      # not need this -- but `enroll:synthetic` and `capture:doubletake` run on
+      # the HOST and use it to enrol the one synthetic subject and to assert,
+      # before every capture, that the gallery still holds nothing else and that
+      # recognition actually resolves it. 5051 rather than 5000 because Frigate's
+      # UI already has that host port.
+      - '127.0.0.1:5051:5000'
+
+  double-take:
+    image: jakowenko/double-take:1.13.2
+    container_name: frigate-double-take
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+      - frigate
+      - deepstack
+    volumes:
+      # Named volume for the same reason as deepstack_data above. With
+      # `detect.*.save: false` in the config this should stay empty of crops --
+      # but "should" is why it is a volume that `down -v` destroys rather than
+      # a directory that outlives the window.
+      - doubletake_data:/.storage
+      # -------------------------------------------------------------------
+      # The config MUST land at /.storage/config/config.yml.
+      # -------------------------------------------------------------------
+      # Not /double-take/config.yml, even though that path exists in the image
+      # and looks like the obvious home. Double Take reads
+      # `./.storage/config/config.yml` (constants/system.js: storage.config.path,
+      # overridable only via CONFIG_PATH), and if the file is absent it WRITES A
+      # PLACEHOLDER there and starts on defaults.
+      #
+      # That failure is quiet in the worst way: mounting to the wrong path
+      # produced `error: config requires property "detectors"` -- which reads
+      # like a malformed config rather than an unread one -- while the running
+      # instance had detect.*.save at its TRUE default, i.e. writing face crops.
+      # Mounted after the named volume above so it lands inside it.
+      - ./double-take/config.yml:/.storage/config/config.yml
+    ports:
+      # Loopback only, like every other port in this file. The UI is useful for
+      # confirming the detector is reachable and the gallery holds exactly the
+      # one synthetic subject.
+      - '127.0.0.1:3000:3000'
+
+volumes:
+  frigate_media:
+  frigate_data:
+  deepstack_data:
+  doubletake_data:

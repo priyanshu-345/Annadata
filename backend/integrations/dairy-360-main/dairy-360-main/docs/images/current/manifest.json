@@ -1,0 +1,105 @@
+{
+  "capturedOn": "2026-12-24",
+  "sourceCommit": "ad5d4f983071478fcf421c75eaaf1c7569fbe4d0",
+  "data": "Synthetic memory-only harness (npm run harness:app); production build served by npm run harness:serve. Nothing was saved: the milking capture shows typed, unsaved answers.",
+  "captures": [
+    {
+      "image": "today-light.jpg",
+      "snapshot": "today-light.json",
+      "state": "Today, nothing being recorded",
+      "url": "http://localhost:6430/",
+      "dark": false,
+      "documentWidth": 1440,
+      "height": 1000,
+      "scripts": [
+        "main-VBQCAJUL.js"
+      ],
+      "width": 1440,
+      "sha256": "1173dbb563db8b42f2139e8bced86774883d7417ae4c6fc885cdd83bdc09286b"
+    },
+    {
+      "image": "milking-light.jpg",
+      "snapshot": "milking-light.json",
+      "state": "Evening milking while recording: three animals answered, three unanswered (unsaved)",
+      "url": "http://localhost:6430/milk/milking",
+      "dark": false,
+      "documentWidth": 1440,
+      "height": 1000,
+      "scripts": [
+        "main-VBQCAJUL.js"
+      ],
+      "width": 1440,
+      "sha256": "16e77a510640e8ec1fcd9611e8380c315fa4c8afef5c85e5341b560b22c4185c"
+    },
+    {
+      "image": "check-light.jpg",
+      "snapshot": "check-light.json",
+      "state": "Check the records after a completed check",
+      "url": "http://localhost:6430/check",
+      "dark": false,
+      "documentWidth": 1440,
+      "height": 1000,
+      "scripts": [
+        "main-VBQCAJUL.js"
+      ],
+      "width": 1440,
+      "sha256": "96e4657cbcef95d40863ea6a675b9e3e9fda7fb27c6e84e65d3df75ce4ccbc45"
+    },
+    {
+      "image": "analytics-dark.jpg",
+      "snapshot": "analytics-dark.json",
+      "state": "Weekly milk analytics, both sessions",
+      "url": "http://localhost:6430/analytics",
+      "dark": true,
+      "documentWidth": 1440,
+      "height": 1000,
+      "scripts": [
+        "main-VBQCAJUL.js"
+      ],
+      "width": 1440,
+      "sha256": "7997ddcca2ce2885a30c985df20eb5e7e3e85bfbaa78504d5ad93ba55ab8bd1b"
+    },
+    {
+      "image": "herd-dark.jpg",
+      "snapshot": "herd-dark.json",
+      "state": "Animals on the farm, sorted by serial",
+      "url": "http://localhost:6430/animals",
+      "dark": true,
+      "documentWidth": 1440,
+      "height": 1000,
+      "scripts": [
+        "main-VBQCAJUL.js"
+      ],
+      "width": 1440,
+      "sha256": "99316fac7d6ead796ec74b1d5134d0c9bedc70949e4bfcffb0e113dcd38b3aad"
+    },
+    {
+      "image": "health-mobile-light.jpg",
+      "snapshot": "health-mobile-light.json",
+      "state": "Health To do tab",
+      "url": "http://localhost:6430/animals/health",
+      "dark": false,
+      "documentWidth": 390,
+      "height": 844,
+      "scripts": [
+        "main-VBQCAJUL.js"
+      ],
+      "width": 390,
+      "sha256": "c61931bfd35df5dd106a209a669df03030c0011835a2a43e7920da86ad4a7c78"
+    },
+    {
+      "image": "today-mobile-dark.jpg",
+      "snapshot": "today-mobile-dark.json",
+      "state": "Today on a narrow screen",
+      "url": "http://localhost:6430/",
+      "dark": true,
+      "documentWidth": 390,
+      "height": 844,
+      "scripts": [
+        "main-VBQCAJUL.js"
+      ],
+      "width": 390,
+      "sha256": "f735698718d501dcf1f068a49580dbef1def0d9b392820911c396cf4930e53c0"
+    }
+  ]
+}

@@ -1,0 +1,393 @@
+<!--
+  BREEDING. The Health page's shape: a list you work down, and one panel
+  beside it where the entry form opens. Full screen on a phone, with Back.
+-->
+<div data-page-layout="review" class="health" [class.panel-open]="!!panelKind()">
+  <div class="health-main">
+    <header class="health-head">
+      <div class="space-y-1">
+        <h2 appPageHeading>Breeding</h2>
+        <p appHelp>Services, heats and pregnancy checks. A status here is worked out from what was recorded, never typed in.</p>
+      </div>
+      <div class="flex flex-wrap gap-2" data-role="breeding-actions">
+        <button appButton (click)="open('insemination')">Record service</button
+        ><button appButton variant="secondary" (click)="open('heat_observed')">Record heat</button
+        ><button appButton variant="secondary" (click)="open('pregnancy_check')">Record check</button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <p appErrorPanel role="alert" tabindex="-1">{{ error() }}</p>
+      <button appButton variant="secondary" class="justify-self-start" (click)="load()">Reload</button>
+    }
+
+    <div appTabBar class="health-tabs" aria-label="Breeding views">
+      @for (t of tabs; track t.id) {
+        <button type="button" role="tab" [attr.data-tab]="t.id" [attr.aria-selected]="tab() === t.id" [attr.tabindex]="tab() === t.id ? 0 : -1" (click)="setTab(t.id)">
+          {{ t.label }}@if (t.id === 'todo' && board(); as b) {
+            <span appBadge class="tab-n" [tone]="b.overdue ? 'danger' : b.due ? 'warning' : 'neutral'" [attr.aria-label]="b.overdue + b.due + ' past their limit or due'">{{ b.overdue + b.due }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    @if (tab() === 'figures') {
+      <!-- HERD FIGURES. Every number is the server's (GET /breeding/figures);
+           the page only words it. A rate only when the server sends one; a
+           dash when there is nothing to count. No chart and no target line. -->
+      <p appHelp data-role="figures-lead">Counted from the cases on record. With a herd this size, read the counts before the percentages.</p>
+      <div class="cases-bar">
+        <div appSegmented role="group" aria-label="Which period">
+          @for (p of periods; track p.id) {
+            <button type="button" [attr.data-period]="p.id" [attr.aria-pressed]="period() === p.id" (click)="setPeriod(p.id)">{{ p.label }}</button>
+          }
+        </div>
+      </div>
+      @if (figures(); as f) {
+        <p class="figures-range" data-role="figures-range">{{ rangeLine(f) }}</p>
+        <ng-template #count let-c>
+          @if (c.of > 0) {
+            <span appCertainty="known">{{ c.n }}</span><span class="figure-of"> of {{ c.of }}</span>
+          } @else {
+            <span appCertainty="no-record">{{ noRecord }}</span>
+          }
+        </ng-template>
+        <dl class="figures" data-role="figures">
+          <div class="figure" data-role="figure" data-figure="overdue_now">
+            <dt>Overdue now</dt>
+            <dd class="figure-value"><span appCertainty="known">{{ f.overdue_now.n }}</span></dd>
+            <dd class="figure-note">{{ overdueNote(f) }}</dd>
+          </div>
+          <div class="figure" data-role="figure" data-figure="services_per_conception">
+            <dt>Services per conception</dt>
+            <dd class="figure-value">
+              @if (f.services_per_conception.value !== null) {
+                <span appCertainty="known">{{ f.services_per_conception.value }}</span>
+              } @else {
+                <span appCertainty="no-record">{{ noRecord }}</span>
+              }
+            </dd>
+            <dd class="figure-note">{{ servicesNote(f) }}</dd>
+          </div>
+          <div class="figure" data-role="figure" data-figure="held_to_first_service">
+            <dt>Held to first service</dt>
+            <dd class="figure-value">
+              <ng-container *ngTemplateOutlet="count; context: { $implicit: f.held_to_first_service }" />@if (f.held_to_first_service.rate !== null) {<span class="figure-of" data-role="rate"> · {{ f.held_to_first_service.rate }}%</span>}
+            </dd>
+            <dd class="figure-note">{{ heldNote(f) }}</dd>
+          </div>
+          <div class="figure" data-role="figure" data-figure="confirmed_by_day_60">
+            <dt>Confirmed by day 60</dt>
+            <dd class="figure-value">
+              <ng-container *ngTemplateOutlet="count; context: { $implicit: f.confirmed_by_day_60 }" />@if (f.confirmed_by_day_60.rate !== null) {<span class="figure-of" data-role="rate"> · {{ f.confirmed_by_day_60.rate }}%</span>}
+            </dd>
+            <dd class="figure-note">{{ confirmedNote(f) }}</dd>
+          </div>
+          @for (s of [{ key: 'days_open', title: 'Days open', of: 'middle of', words: 'From calving to the service that held.', spread: f.days_open }, { key: 'calving_interval', title: 'Calving interval', of: 'average of', words: 'Between one calving and the next, same animal.', spread: f.calving_interval }]; track s.key) {
+            <div class="figure" data-role="figure" [attr.data-figure]="s.key">
+              <dt>{{ s.title }}</dt>
+              <dd class="figure-value">
+                @if (s.spread.n > 0 && s.spread.value !== null) {
+                  <span data-role="spread-value" [appCertainty]="s.spread.approximate > 0 ? 'approximate' : 'known'" [attr.data-certainty]="s.spread.approximate > 0 ? 'approximate' : 'known'">{{ s.spread.value }} days</span><span class="figure-of">, {{ s.of }} {{ s.spread.n }}</span>
+                } @else {
+                  <span appCertainty="no-record">{{ noRecord }}</span>
+                }
+              </dd>
+              <dd class="figure-note">{{ spreadNote(s.spread, s.words) }}</dd>
+            </div>
+          }
+          <div class="figure" data-role="figure" data-figure="losses">
+            <dt>Losses</dt>
+            <dd class="figure-value">
+              <ng-container *ngTemplateOutlet="count; context: { $implicit: f.losses }" />@if (f.losses.rate !== null) {<span class="figure-of" data-role="rate"> · {{ f.losses.rate }}%</span>}
+            </dd>
+            <dd class="figure-note">Confirmed pregnancies that ended without a calf. An early loss nobody saw is not in here.</dd>
+          </div>
+          <div class="figure" data-role="figure" data-figure="heats_caught">
+            <dt>Heats caught</dt>
+            <dd class="figure-value">
+              @if (f.heats_caught.recorded > 0 || f.heats_caught.expected > 0) {
+                <span appCertainty="known">{{ f.heats_caught.recorded }}</span><span class="figure-of"> of {{ f.heats_caught.expected }}</span>
+              } @else {
+                <span appCertainty="no-record">{{ noRecord }}</span>
+              }<span appQualifier>est</span>
+            </dd>
+            <dd class="figure-note">Heats recorded against heats expected. "Expected" is itself an estimate.</dd>
+          </div>
+        </dl>
+
+        <section class="health-block" aria-labelledby="rough-heading">
+          <h3 id="rough-heading" class="health-block-title">Why some figures are rough</h3>
+          <ul class="rough" data-role="rough">
+            @for (r of f.rough; track $index) {
+              <li>{{ r }}</li>
+            }
+          </ul>
+          <p appHelp>No target lines are drawn. What counts as a good days-open or calving interval differs by breed and by source, so the page shows your own numbers and their range.</p>
+          <p appHelp>A figure with fewer than its minimum number of cases shows the count and no rate.</p>
+        </section>
+
+        <section class="health-block" aria-labelledby="by-animal-heading">
+          <div>
+            <h3 id="by-animal-heading" class="health-block-title">By animal</h3>
+            <p appHelp>The cases behind the figures above</p>
+          </div>
+          <div appScrollRegion="Herd figures by animal" class="rounded-xl border border-line bg-surface-raised">
+            <table class="w-full text-left text-sm" data-role="by-animal">
+              <thead>
+                <tr>
+                  <th appCell>Animal</th>
+                  <th appCell>Services</th>
+                  <th appCell>First service</th>
+                  <th appCell>Confirmed</th>
+                  <th appCell>Days open</th>
+                  <th appCell>Calving interval</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of f.by_animal; track a.animal_id) {
+                  <tr class="border-t border-line-subtle" [attr.data-animal]="a.animal_id">
+                    <td appCell class="whitespace-nowrap"><a appIdentifier [routerLink]="['/animals', a.animal_id]">{{ a.animal_id }}</a> {{ a.animal_name }}</td>
+                    <td appCell><span appCertainty="known">{{ a.services }}</span></td>
+                    <td appCell data-role="first-service">
+                      @if (a.first_service === null) {
+                        <span appCertainty="no-record">{{ noRecord }}</span>
+                      } @else if (a.first_service === 'pending') {
+                        <span class="italic">{{ outcomeWord(a.first_service) }}</span>
+                      } @else {
+                        {{ outcomeWord(a.first_service) }}
+                      }
+                    </td>
+                    <td appCell data-role="confirmed">
+                      @if (a.confirmed_day === null) {
+                        <span appCertainty="no-record">{{ noRecord }}</span>
+                      } @else {
+                        <span appCertainty="known">Day {{ a.confirmed_day }}</span>
+                      }
+                    </td>
+                    <!-- No certainty claimed: the server sends no per-row approximate
+                         flag for these spans yet (a follow-up), so a month-precision
+                         span cannot be told from an exact one here. -->
+                    @for (v of [{ key: 'days-open', days: a.days_open }, { key: 'calving-interval', days: a.calving_interval }]; track v.key) {
+                      <td appCell [attr.data-role]="v.key">
+                        @if (v.days === null) {
+                          <span appCertainty="no-record">{{ noRecord }}</span>
+                        } @else {
+                          {{ v.days }}
+                        }
+                      </td>
+                    }
+                  </tr>
+                } @empty {
+                  <tr><td appCell colspan="6">{{ f.period === 'all' ? 'No animal has a service on record.' : 'No animal had a service in this period.' }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p appHelp>Words in italics are answers that are still open. A dash means there is nothing to count, such as a first calving with no interval before it.</p>
+        </section>
+      }
+    } @else if (board(); as b) {
+      @if (tab() === 'todo') {
+        <p class="health-summary" data-role="breeding-summary">
+          <span [attr.data-tone]="summary().overdue ? 'danger' : null">{{ summary().overdue }} past their limit</span><span aria-hidden="true"> · </span><span [attr.data-tone]="summary().due ? 'warning' : null">{{ summary().due }} due now</span>
+        </p>
+
+        <button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen" aria-controls="breeding-filters" (click)="filtersOpen = !filtersOpen">
+          Filters{{ activeFilters() ? ' · ' + activeFilters() + ' active' : '' }}
+        </button>
+        <div class="filters" id="breeding-filters" [class.filters-open]="filtersOpen">
+          <label
+            ><span appFieldLabel>Animal</span
+            ><select appInput name="animal" (change)="set('animal', $any($event.target).value)">
+              <option value="">All animals</option>
+              @for (c of b.cases; track c.animal_id) {
+                <option [value]="c.animal_id" [selected]="url.value().animal === c.animal_id">{{ c.animal_id }} · {{ c.animal_name || 'Unnamed' }}</option>
+              }
+            </select></label
+          >
+          <label
+            ><span appFieldLabel>Task type</span
+            ><select appInput name="type" (change)="set('type', $any($event.target).value)">
+              <option value="">All task types</option>
+              @for (k of kinds; track k) {
+                <option [value]="k" [selected]="url.value().type === k">{{ taskLabel(k) }}</option>
+              }
+            </select></label
+          >
+          <label
+            ><span appFieldLabel>Due status</span
+            ><select appInput name="due" (change)="set('due', $any($event.target).value)">
+              <option value="">All outstanding</option>
+              <option value="overdue" [selected]="url.value().due === 'overdue'">Past their limit</option>
+              <option value="due" [selected]="url.value().due === 'due'">Due now</option>
+            </select></label
+          >
+        </div>
+
+        @for (block of [{ id: 'overdue', title: 'Past their limit', rows: overdueTasks() }, { id: 'due', title: 'Due now', rows: dueTasks() }]; track block.id) {
+          @if (block.rows.length) {
+            <section class="health-block" [attr.data-role]="block.id + '-block'" [attr.aria-labelledby]="block.id + '-heading'">
+              <h3 [id]="block.id + '-heading'" class="health-block-title">{{ block.title }} <span class="block-n">{{ block.rows.length }}</span></h3>
+              <ul class="task-rows">
+                @for (t of block.rows; track t.kind + t.animal_id) {
+                  <li class="health-task" data-role="breeding-task" [attr.data-animal]="t.animal_id" [attr.data-kind]="t.kind" [attr.data-status]="t.standing">
+                    <span class="task-animal"
+                      ><a appIdentifier [routerLink]="['/animals', t.animal_id]">{{ t.animal_id }}</a> {{ t.animal_name }}</span
+                    >
+                    <span class="task-what">
+                      <span class="font-medium">{{ taskLabel(t.kind) }}</span>
+                      <span class="task-meta"
+                        >@if (t.day_min === t.day_max) { <span data-role="day">{{ dayRange(t) }}</span> } @else { <span data-role="day" appCertainty="approximate" data-certainty="approximate">{{ dayRange(t) }}</span>@if (rangeQualifier(t.animal_id); as q) { <span appQualifier data-role="range-qualifier">{{ q }}</span> } }@if (redClause(t); as red) { · {{ red }} }</span
+                      >
+                    </span>
+                    <span appBadge class="task-status" [tone]="t.standing === 'overdue' ? 'danger' : 'warning'">{{ t.standing === 'overdue' ? 'Overdue' : 'Due' }}</span>
+                    <span class="task-actions">
+                      @switch (t.kind) {
+                        @case ('heat_watch') {
+                          @if (canEnter(t.animal_id)) {
+                            <button appButton variant="secondary" size="sm" data-role="task-action" [attr.aria-label]="'Heat seen for ' + subject(t)" (click)="open('heat_observed', t.animal_id)">Heat seen</button
+                            ><button appButton variant="secondary" size="sm" data-role="task-action" [attr.aria-label]="'Nothing seen for ' + subject(t)" (click)="open('null_observation', t.animal_id)">Nothing seen</button>
+                          }
+                        }
+                        @case ('calving_watch') {
+                          <a appButton variant="secondary" size="sm" data-role="task-action" routerLink="/animals/calvings/new" [queryParams]="{ dam: t.animal_id }">Record calving</a>
+                        }
+                        @case ('dry_off') {
+                          <a appButton variant="secondary" size="sm" data-role="task-action" [routerLink]="['/animals', t.animal_id]" [queryParams]="{ tab: 'add-event' }">Record dry-off</a>
+                        }
+                        @default {
+                          @if (canEnter(t.animal_id)) {
+                            <button appButton variant="secondary" size="sm" data-role="task-action" [attr.aria-label]="'Record check for ' + subject(t)" (click)="open('pregnancy_check', t.animal_id)">Record check</button>
+                          }
+                        }
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
+        @if (!visibleTasks().length) {
+          <p appHelp data-role="nothing-due">Nothing is due.</p>
+        }
+        <p appHelp>A task opens from a rule and closes when the matching event is recorded. Nobody ticks one off by hand.</p>
+      } @else {
+        <div class="cases-bar">
+          <label
+            ><span appFieldLabel>Find</span
+            ><input appInput type="search" name="find" placeholder="ID or name" [value]="url.value().find" (input)="set('find', $any($event.target).value)"
+          /></label>
+          <div appSegmented role="group" aria-label="Which cases">
+            @for (s of showChoices; track s.id) {
+              <button type="button" [attr.data-show]="s.id" [attr.aria-pressed]="url.value().show === s.id" (click)="setShow(s.id)">{{ s.label }}</button>
+            }
+          </div>
+          <label
+            ><span appFieldLabel>Status</span
+            ><select appInput name="status" (change)="set('status', $any($event.target).value)">
+              <option value="">Any status</option>
+              @for (s of statesOnBoard(); track s) {
+                <option [value]="s" [selected]="url.value().status === s">{{ stateLabel(s) }}</option>
+              }
+            </select></label
+          >
+        </div>
+        <div appScrollRegion="Breeding cases" class="rounded-xl border border-line bg-surface-raised">
+          <table class="w-full text-left text-sm" data-role="cases-table">
+            <thead>
+              <tr>
+                <th appCell>Animal</th>
+                <th appCell>Status</th>
+                <th appCell>Service</th>
+                <th appCell>Day</th>
+                <th appCell>Latest check</th>
+                <th appCell>Calving window</th>
+                <th appCell>Next</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of visibleCases(); track c.animal_id) {
+                @let v = c.view;
+                <!-- The service date's precision: the window counted from it is as exact as it is. -->
+                @let s = readable(v.service.occurred_on, v.service.date_precision);
+                <tr class="border-t border-line-subtle" data-role="case-row" [attr.data-animal]="c.animal_id">
+                  <td appCell class="whitespace-nowrap"><a appIdentifier [routerLink]="['/animals', c.animal_id]">{{ c.animal_id }}</a> {{ c.animal_name }}</td>
+                  <td appCell><span appBadge [tone]="stateTone(v.state)">{{ stateLabel(v.state) }}</span><span appQualifier>{{ basisWord(v.basis) }}</span></td>
+                  <td appCell data-role="service">
+                    {{ serviceWord(v.service.service_type) }} · <span [appCertainty]="s.state">{{ s.figure }}</span>@if (s.qualifier) { <span appQualifier>{{ s.qualifier }}</span> }
+                  </td>
+                  <td appCell class="whitespace-nowrap" data-role="day-cell">
+                    @if (v.day_min === v.day_max) {
+                      <span data-role="day">{{ dayRange(v) }}</span>
+                    } @else {
+                      <span data-role="day" appCertainty="approximate" data-certainty="approximate">{{ dayRange(v) }}</span>@if (rangeQualifier(c.animal_id); as q) { <span appQualifier data-role="range-qualifier">{{ q }}</span> }
+                    }
+                  </td>
+                  <td appCell data-role="latest-check">
+                    @if (v.latest_check; as k) {
+                      {{ methodWord(k.method) }} · {{ k.result === 'positive' ? 'Pregnant' : 'Not pregnant' }} · day {{ k.day }}@if (!k.reliable) { <span appQualifier>not relied on yet</span> }
+                    } @else {
+                      <span class="text-content-muted">—</span>
+                    }
+                  </td>
+                  <td appCell data-role="window">
+                    @if (v.window; as w) {
+                      <span [appCertainty]="s.state" [attr.data-certainty]="s.state">{{ readable(w.opens_on, 'day').figure }} to {{ readable(w.closes_on, 'day').figure }}</span>
+                    } @else {
+                      <span class="text-content-muted">—</span>
+                    }
+                  </td>
+                  <td appCell data-role="next">
+                    @if (c.tasks[0]; as t) { {{ taskLabel(t.kind) }} } @else { <span class="text-content-muted">—</span> }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td appCell colspan="7">No cases for this selection.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <ul class="cases-legend" appHelp>
+          <li><span appQualifier>recorded</span> means someone saw it and wrote it down.</li>
+          <li><span appQualifier>worked out</span> means the app counted forward from what was recorded.</li>
+          <li><span appCertainty="approximate">Jun 2026</span> a dotted line marks a figure that rests on a month-only date.</li>
+        </ul>
+      }
+    }
+  </div>
+
+  <!-- THE PANEL, as on Health: beside the list, over it when narrower, the
+       whole screen with Back on a phone. -->
+  @if (panelKind(); as kind) {
+    <aside class="health-panel" data-role="breeding-panel" role="region" aria-labelledby="breeding-panel-title" (keydown.escape)="closePanel()">
+      <div class="panel-head">
+        <button type="button" class="health-back panel-back" (click)="closePanel()">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+          Back
+        </button>
+        <div class="min-w-0">
+          <h3 id="breeding-panel-title" tabindex="-1">{{ panelTitle() }}</h3>
+        </div>
+        <button type="button" class="panel-close" aria-label="Close" (click)="closePanel()">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <div class="panel-body">
+        <label
+          ><span appFieldLabel>Animal</span
+          ><select appInput name="entryAnimal" #picker (change)="chooseAnimal(picker.value, picker)">
+            <option value="" [selected]="entryAnimal() === ''">Choose an animal</option>
+            @for (c of entryCases(); track c.animal_id) {
+              <option [value]="c.animal_id" [selected]="entryAnimal() === c.animal_id">{{ c.animal_id }} · {{ c.animal_name || 'Unnamed' }}</option>
+            }
+          </select></label
+        >
+        @for (f of formKey(); track f.key) {
+          <app-breeding-form [animalId]="f.animal" [initialKind]="f.kind" [saved]="onSaved" />
+        }
+      </div>
+    </aside>
+  }
+</div>

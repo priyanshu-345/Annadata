@@ -25,6 +25,8 @@ const VeridianTracePortalPage = lazy(() => import('./pages/VeridianTracePortalPa
 const AnumaanPortalPage = lazy(() => import('./pages/AnumaanPortalPage').then((m) => ({ default: m.AnumaanPortalPage })));
 const VendorConnectPage = lazy(() => import('./pages/VendorConnectPage').then((m) => ({ default: m.VendorConnectPage })));
 const View3dPortalPage = lazy(() => import('./pages/View3dPortalPage').then((m) => ({ default: m.View3dPortalPage })));
+const DairyIntelligencePage = lazy(() => import('./pages/DairyIntelligencePage').then((m) => ({ default: m.DairyIntelligencePage })));
+const CropQualityGradingPage = lazy(() => import('./pages/CropQualityGradingPage').then((m) => ({ default: m.CropQualityGradingPage })));
 
 const PageLoader = () => (
   <div className="flex items-center justify-center py-24 text-sm font-semibold text-[#0A2F1F]">
@@ -49,6 +51,8 @@ export default function App() {
                 <Route path="/geopulse" element={<GeoPulsePage />} />
                 <Route path="/veridian-trace" element={<VeridianTracePortalPage />} />
                 <Route path="/anumaan" element={<AnumaanPortalPage />} />
+                <Route path="/dairy" element={<DairyIntelligencePage />} />
+                <Route path="/quality-grading" element={<CropQualityGradingPage />} />
                 <Route path="/farm-profile" element={<FarmProfilePage />} />
                 <Route path="/soil" element={<SoilIntelligencePage />} />
                 <Route path="/crop-planner" element={<CropPlannerPage />} />
@@ -67,7 +71,7 @@ export default function App() {
                 {/* Clean redirects from removed duplicate/dev routes */}
                 <Route path="/remote-sensing" element={<Navigate to="/view" replace />} />
                 <Route path="/yield" element={<Navigate to="/crop-planner" replace />} />
-                <Route path="/quality" element={<Navigate to="/bori-counter" replace />} />
+                <Route path="/quality" element={<Navigate to="/quality-grading" replace />} />
                 <Route path="/harvest" element={<Navigate to="/bori-counter" replace />} />
                 <Route path="/marketplace" element={<Navigate to="/mandi" replace />} />
                 <Route path="/problems" element={<Navigate to="/" replace />} />

@@ -56,6 +56,7 @@ export const FARMER_NAV: NavGroup[] = [
       { path: '/land-measurer', label: 'GPS Fields Measure', labelHi: 'GPS खेत मापन (Area/Dist)', desc: 'Map, AreaGPS, DistanceGPS & Manual', descHi: 'सैटेलाइट मैप, क्षेत्रफल व दूरी', icon: Ruler, tone: 'bg-[#059669]' },
       { path: '/geopulse', label: 'GeoPulse Timeline', labelHi: 'जियोपल्स लोकेशन टाइमलाइन', desc: 'Stays, trips, GPX/GeoJSON & weather', descHi: 'खेत-मंडी यात्रा, दूरी व रिकॉर्ड', icon: MapPin, tone: 'bg-[#0F766E]' },
       { path: '/soil', label: 'Soil Health Test', labelHi: 'मिट्टी जाँच (SHC)', desc: 'NPK, pH, fertility & photo check', descHi: 'NPK, pH और खाद सलाह', icon: FlaskConical, tone: 'bg-[#14532D]' },
+      { path: '/dairy', label: 'Smart Dairy & Cattle AI', labelHi: 'स्मार्ट डेयरी व पशु स्वास्थ्य', desc: 'Health, feed, milk profit, THI', descHi: 'पशु स्वास्थ्य, चारा, दूध मुनाफ़ा व THI', icon: Droplets, tone: 'bg-[#0E7490]' },
       { path: '/farm-profile', label: 'My Profile & Plots', labelHi: 'मेरी प्रोफ़ाइल व खेत', desc: 'Add farms, ownership & crop history', descHi: 'खेत जोड़ें और पुराना रिकॉर्ड देखें', icon: MapPin, tone: 'bg-[#0A2F1F]' },
     ],
   },
@@ -79,6 +80,7 @@ export const FARMER_NAV: NavGroup[] = [
     labelHi: 'कटाई और मंडी',
     items: [
       { path: '/bori-counter', label: 'Live Bori Box Counter', labelHi: 'बोरी गिनती कैमरा', desc: 'Count sacks & check grain grade', descHi: 'कैमरा से बोरी गिनें और भाव जोड़ें', icon: Camera, tone: 'bg-[#B45309]' },
+      { path: '/quality-grading', label: 'AI Quality Grading & Buyers', labelHi: 'क्वालिटी ग्रेडिंग व खरीदार', desc: '6-stage photo grade & QR passport', descHi: '6-स्टेज ग्रेडिंग, QR व खरीदार मिलान', icon: ScanLine, tone: 'bg-[#059669]' },
       { path: '/mandi', label: 'Mandi Prices & Profit', labelHi: 'मंडी भाव व तुलना', desc: 'MSP, rates & net selling profit', descHi: 'कहाँ बेचें ताकि ज़्यादा मुनाफ़ा हो', icon: Store, tone: 'bg-[#0A2F1F]' },
       { path: '/export', label: 'Export & QR Code', labelHi: 'निर्यात व QR कोड', desc: 'Batch QR cards & export checklist', descHi: 'माल की पहचान QR और निर्यात गाइड', icon: Globe2, tone: 'bg-[#0369A1]' },
       { path: '/veridian-trace', label: 'Veridian Trace (APK)', labelHi: 'वेरिडियन ट्रेस (APK पोर्टल)', desc: 'GS1, 7 Custody Events, GACP & ZK', descHi: 'GS1 QR, कस्टडी चेन व GACP जांच', icon: ScanLine, tone: 'bg-[#059669]' },

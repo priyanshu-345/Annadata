@@ -1,0 +1,110 @@
+/* Today: one ranked list, then who owes what, beside a narrow orientation column. */
+.today { display: flex; flex-wrap: wrap; gap: 1.25rem 2rem; align-items: flex-start; }
+.today-main { flex: 1 1 36rem; min-width: 0; max-width: 64rem; }
+.today-side { flex: 0 1 18rem; }
+
+.part-title { margin: 1rem 0 0.5rem; font-size: 0.9375rem; line-height: 1.25rem; font-weight: 600; }
+
+.work { list-style: none; margin: 0.625rem 0 0; padding: 0; border-top: 1px solid rgb(var(--border-subtle)); }
+.work > li { border-bottom: 1px solid rgb(var(--border-subtle)); }
+
+/* One row: state, subject, detail, action, on one grid. */
+.row {
+  display: grid; grid-template-columns: 7.75rem 12.5rem minmax(0, 1fr) auto; align-items: center; column-gap: 1rem;
+  width: 100%; min-height: 2.5rem; padding: 0.375rem 0.25rem;
+  font: inherit; font-size: 0.9375rem; line-height: 1.25rem; text-align: left; text-decoration: none;
+  color: rgb(var(--text-primary)); background: transparent; border: 0; cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.row:hover { background: rgb(var(--surface-raised)); }
+.row:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: -2px; }
+
+/* One tag shape. Red is solid so it cannot be read as amber; quiet is a word
+   on the bar colour. The word always says it too. */
+.badge {
+  justify-self: start; padding: 0 0.4375rem; border-radius: 0.25rem;
+  font-size: 0.8125rem; line-height: 1.375rem; font-weight: 600; white-space: nowrap;
+  background: rgb(var(--surface-sunken)); color: rgb(var(--text-secondary));
+}
+.row[data-severity='danger'] .badge { background: rgb(var(--tag-danger-bg)); color: rgb(var(--tag-danger-fg)); }
+.row[data-severity='warning'] .badge { background: rgb(var(--tag-due-bg)); color: rgb(var(--tag-due-fg)); }
+
+.subject { font-weight: 600; overflow-wrap: anywhere; }
+.row[data-severity='none'] .subject { font-weight: 400; }
+.what { color: rgb(var(--text-secondary)); }
+.when { color: rgb(var(--text-muted)); }
+.act { justify-self: end; white-space: nowrap; }
+.act, .side-link, .owed-table a {
+  color: rgb(var(--text-primary)); font-weight: 600;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+
+.all-clear {
+  margin: 0.625rem 0 0; padding: 0.5rem 0.75rem; border-radius: 0.25rem;
+  background: rgb(var(--success-bg)); color: rgb(var(--success-strong)); font-size: 0.9375rem; line-height: 1.25rem;
+}
+.all-clear b { font-weight: 600; margin-right: 0.25rem; }
+
+/* --- who owes what ------------------------------------------------------ */
+.owed { margin-top: 1.5rem; }
+.owed-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; margin: 0; }
+.owed-total { font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.owed-qual { font-size: 0.9375rem; font-weight: 400; color: rgb(var(--text-muted)); }
+.owed-table { width: 100%; margin-top: 0.25rem; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.25rem; }
+.owed-table th, .owed-table td { padding: 0.5rem 0.25rem; text-align: left; font-weight: 400; border-bottom: 1px solid rgb(var(--border-subtle)); }
+.owed-table thead th { font-size: 0.8125rem; font-weight: 600; color: rgb(var(--text-muted)); border-bottom-color: rgb(var(--border-strong)); }
+.owed-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.owed-table td.num { font-weight: 600; }
+.owed-table .never { color: rgb(var(--text-muted)); }
+
+/* --- setup checklist (empty registry) ---------------------------------- */
+.setup-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.setup-steps a {
+  display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: 0.75rem; align-items: start;
+  padding: 0.625rem 0.75rem; border: 1px solid rgb(var(--border-subtle)); border-radius: 0.25rem;
+  background: rgb(var(--surface-raised)); color: rgb(var(--text-primary)); text-decoration: none;
+}
+.setup-steps a:hover { border-color: rgb(var(--border-strong)); }
+.setup-steps a:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }
+.step-n {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem;
+  border-radius: 999px; background: rgb(var(--shell-bg)); color: rgb(var(--shell-fg)); font-weight: 600;
+}
+.setup-steps b { display: block; font-weight: 600; }
+.step-why { display: block; font-size: 0.8125rem; color: rgb(var(--text-muted)); }
+
+/* --- sidebar ------------------------------------------------------------ */
+.today-side { display: grid; gap: 0.75rem; align-content: start; }
+/* Below this the list needs the width: the cards go under it, side by side. */
+@media (max-width: 1199px) {
+  .today-main, .today-side { flex: 1 1 100%; max-width: none; }
+  .today-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+}
+.side-card {
+  padding: 0.75rem 0.875rem; border-radius: 0.25rem;
+  background: rgb(var(--surface-raised)); border: 1px solid rgb(var(--border-subtle));
+}
+.side-title { margin: 0 0 0.25rem; font-size: 0.8125rem; font-weight: 600; color: rgb(var(--text-muted)); }
+.side-figure { margin: 0; font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.side-qual { font-size: 0.9375rem; font-weight: 500; color: rgb(var(--text-muted)); }
+.side-note { margin: 0.5rem 0 0; font-size: 0.8125rem; color: rgb(var(--text-muted)); }
+
+.bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.375rem; height: 3.5rem; margin-top: 0.5rem; align-items: end; }
+.bar-slot { display: flex; align-items: flex-end; height: 100%; border-bottom: 1px solid rgb(var(--border-default)); }
+.bar { display: block; width: 100%; border-radius: 2px 2px 0 0; background: rgb(var(--fill-brand)); }
+.bar[data-kind='partial'] { background: transparent; box-shadow: inset 0 0 0 1.5px rgb(var(--fill-brand)); }
+.bar[data-kind='none'] { height: 0 !important; }
+.bar-axis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.375rem; margin-top: 0.25rem; font-size: 0.8125rem; color: rgb(var(--text-muted)); text-align: center; }
+
+.herd-parts { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.herd-parts li { display: flex; justify-content: space-between; font-size: 0.9375rem; }
+.herd-parts b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.side-link { display: inline-block; margin-top: 0.5rem; font-size: 0.9375rem; }
+
+@media (max-width: 767px) {
+  .row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.125rem; padding-block: 0.5rem; }
+  .row .badge { grid-column: 1; }
+  .row .act { grid-column: 2; grid-row: 1; }
+  .row .subject, .row .what { grid-column: 1 / -1; }
+}

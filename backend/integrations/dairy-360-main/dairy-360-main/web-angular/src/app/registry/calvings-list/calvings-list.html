@@ -1,0 +1,76 @@
+
+    <div data-page-layout="review">
+    @if(paging.loading()){<p role="status" class="text-sm text-content-muted">Loading records…</p>}
+
+    <div class="space-y-4">
+      <header class="page-header">
+        <div class="space-y-1">
+          <h2 appPageHeading>Calvings</h2>
+          <p class="max-w-[68ch] text-sm text-content-muted">
+            Every recorded calving, newest first. Open the dam to inspect or correct her history.
+          </p>
+        </div>
+        <a routerLink="/animals/calvings/new" appButton>Record calving</a>
+      </header>
+      <label class="block max-w-xs"><span class="mb-1 block text-sm font-medium text-content-secondary">Find dam</span>
+        <input appInput type="search" maxlength="100" placeholder="ID or name" class="w-full" [value]="paging.url.value().search" (change)="paging.url.set({search:$any($event.target).value,page:'1'})">
+      </label>
+      @if (error()) {
+        <p appErrorPanel>{{ error() }}</p>
+        <button type="button" (click)="load()">Retry</button>
+      } @else if (rows(); as records) {
+        <div appScrollRegion="Calvings records" class="rounded-xl border border-line bg-surface-raised">
+          <table class="w-full text-left text-sm" data-role="calvings-table">
+            <thead>
+              <tr>
+                <th appCell>Date</th>
+                <th appCell>Dam</th>
+                <th appCell>Outcome</th>
+                <th appCell>Calf</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of records; track row.event.id) {
+                <tr [appRowLink]="'/animals/' + row.animal.id" class="border-t border-line-subtle">
+                  <td appCell class="whitespace-nowrap">
+                    @let date = precision(row.event.occurred_on, row.event.date_precision);
+                    <span [appCertainty]="date.state">{{ date.figure }}</span>
+                    @if (date.qualifier) {
+                      <span appQualifier>{{ date.qualifier }}</span>
+                    }
+                  </td>
+                  <td appCell>
+                    <a appIdentifier [routerLink]="['/animals', row.animal.id]">{{ row.animal.id }}</a>
+                    {{ row.animal.name }}
+                  </td>
+                  <td appCell>
+                    {{ outcome(row.event) }}
+                    <!-- Only the exception is marked: almost every row is the effective one. -->
+                    @if (!row.event.effective) {
+                      <span appBadge tone="ended" class="ml-2">superseded</span>
+                    }
+                  </td>
+                  <td appCell>
+                    @if (calf(row.event); as c) {
+                      <a appIdentifier [routerLink]="['/animals', c]" (click)="$event.stopPropagation()">{{ c }}</a>
+                    } @else {
+                      <span class="text-content-muted">—</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td appCell colspan="4">{{ paging.url.value().search ? 'No matching calvings.' : 'No calvings recorded.' }}
+                    @if (paging.url.value().search) { <button appButton variant="link" (click)="paging.url.set({search: '', page: '1'})">Clear search</button> }</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <app-pagination label="Calvings" [page]="paging.result()!.page" [pageSize]="paging.result()!.pageSize" [total]="paging.result()!.totalItems" [disabled]="paging.loading()" (pageChange)="paging.url.set({page: ''+$event})" (sizeChange)="paging.url.set({pageSize: ''+$event, page: '1'})"/>
+        </div>
+      } @else {
+        <p role="status">Loading calvings…</p>
+      }
+    </div>
+
+    </div>

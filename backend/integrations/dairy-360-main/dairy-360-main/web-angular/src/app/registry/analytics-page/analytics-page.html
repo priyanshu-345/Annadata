@@ -1,0 +1,352 @@
+<!-- One figure at one certainty: a dash for no record, italic words for an
+     answer that is not a number, a dotted rule and "partial" for a total built
+     from incomplete records. -->
+<ng-template #amount let-a>
+  <span [appCertainty]="a.state" [certaintyLabel]="a.label">{{ a.text }}</span>@if (a.qualifier) {<span appQualifier>{{ a.qualifier }}</span>}
+</ng-template>
+
+<div data-page-layout="review" class="analytics space-y-6">
+  <!-- HEADER + PERIOD. The period is one control that names what you are
+       looking at ("Week of 2–8 Nov"), with Day / Week / Month beside it. -->
+  <header class="space-y-4">
+    <div class="space-y-1">
+      <h2 appPageHeading>Milk analytics</h2>
+      <p appHelp>Production, recording coverage and where the milk went.</p>
+    </div>
+
+    <div class="period-bar" role="group" aria-label="Review period" data-role="period-bar">
+      <div appSegmented role="group" aria-label="Period length">
+        @for (v of views; track v.value) {
+          <button type="button" [attr.aria-pressed]="q().view === v.value" (click)="change({ view: v.value })">{{ v.label }}</button>
+        }
+      </div>
+      <div class="stepper">
+        <button type="button" class="step" [attr.aria-label]="'Previous ' + periodNoun()" [title]="'Previous ' + periodNoun() + ' ( [ )'" aria-keyshortcuts="[" (click)="step(-1)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+        </button>
+        <label class="period-name">
+          <span class="sr-only">Go to date</span>
+          <strong data-role="period-label">{{ periodLabel() }}</strong>
+          <input type="date" [value]="q().on" (change)="change({ on: $any($event.target).value })" />
+        </label>
+        <button type="button" class="step" [attr.aria-label]="'Next ' + periodNoun()" [title]="'Next ' + periodNoun() + ' ( ] )'" aria-keyshortcuts="]" (click)="step(1)">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+        </button>
+      </div>
+      <div appSegmented role="group" aria-label="Session">
+        @for (s of sessions; track s.value) {
+          <button type="button" [attr.aria-pressed]="q().session === s.value" (click)="change({ session: s.value })">{{ s.label }}</button>
+        }
+      </div>
+      <p class="period-meta" role="status">
+        @if (loading()) {
+          Updating…
+        } @else if (report(); as r) {
+          @if (r.scope.inProgress) { In progress · }
+          Updated {{ updated(r.generatedAt) }}
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div role="alert" class="rounded-xl border border-line p-4 text-content-primary space-y-2">
+      <p>{{ error() }}</p>
+      @if (report()) {
+        <p appHelp>Previous results remain below and are stale; retry to update them.</p>
+      }
+      <button appButton variant="secondary" type="button" (click)="refresh()" [disabled]="loading()">Retry</button>
+    </div>
+  }
+  @if (loading() && !report()) {
+    <p appHelp>Loading…</p>
+  }
+
+  @if (report(); as r) {
+    <!-- The last results stay while the next load: dimmed and busy, never
+         collapsed, so a sort or a page click keeps your place. -->
+    <div class="analytics-body space-y-6" [class.is-stale]="loading()" [attr.aria-busy]="loading()">
+    <!-- A day picked on the chart applies to the whole page, and says so here. -->
+    @if (selected(); as b) {
+      <div class="selection-bar" data-role="selection-bar">
+        <p>Showing <strong>{{ bucketName(b) }}</strong> only</p>
+        <div class="flex flex-wrap gap-2">
+          <button appButton variant="secondary" size="sm" type="button" [disabled]="bucketIndex() <= 0" (click)="moveBucket(-1)">Previous</button>
+          <button appButton variant="secondary" size="sm" type="button" [disabled]="bucketIndex() >= r.buckets.length - 1" (click)="moveBucket(1)">Next</button>
+          <button appButton size="sm" type="button" data-role="clear-selection" (click)="clearSelection()">Back to the {{ periodNoun() }}</button>
+        </div>
+      </div>
+    }
+
+    @if (shown(); as m) {
+      <section aria-label="Period totals">
+        <dl class="figures">
+        <div class="figure">
+          <dt>Measured production</dt>
+          <dd class="figure-value"><ng-container *ngTemplateOutlet="amount; context: { $implicit: producedAmount(m.produced, m.coverage) }" /></dd>
+          <dd class="figure-note">
+            {{ m.coverage.measured }} of {{ m.coverage.expected }} milkings measured
+            @if (!selected() && r.comparison.percent !== null) {
+              · {{ r.comparison.percent > 0 ? '+' : '' }}{{ r.comparison.percent | number: '1.0-1' }}% on the previous {{ periodNoun() }}
+            }
+          </dd>
+        </div>
+        <div class="figure">
+          <dt>Recorded dispatch</dt>
+          <dd class="figure-value"><ng-container *ngTemplateOutlet="amount; context: { $implicit: dispatchAmount(m) }" /></dd>
+          <dd class="figure-note">{{ soldNote(m) }}{{ dispatchGap(m) }}</dd>
+        </div>
+        <div class="figure">
+          <dt>Difference</dt>
+          <dd class="figure-value"><ng-container *ngTemplateOutlet="amount; context: { $implicit: differenceAmount(m) }" /></dd>
+          <dd class="figure-note">
+            Measured minus dispatched@if (m.differencePct !== null) { · {{ m.differencePct | number: '1.0-1' }}% }. Not&nbsp;a&nbsp;wastage&nbsp;measure.
+          </dd>
+        </div>
+        <div class="figure">
+          <dt>Coverage</dt>
+          <dd class="figure-value"><span appCertainty="known">{{ m.coverage.measured }}</span><span class="figure-of"> of {{ m.coverage.expected }}</span></dd>
+          <dd class="figure-note">
+            Expected milkings measured
+            @if (m.coverage.uncertain) { · some expected counts rest on approximate roster dates }
+          </dd>
+        </div>
+        </dl>
+      </section>
+
+      <!-- Every caveat, once. -->
+      <details class="caveats" data-role="caveats">
+        <summary>
+          <span class="font-medium">Why some figures are partial</span>
+          <span class="text-content-muted"> · {{ coverageText(m.coverage) }}</span>
+        </summary>
+        <div class="space-y-2 pt-3 text-sm">
+          <p>{{ differenceNote(m) }}</p>
+          @if (m.coverage.recordingPct !== null) {
+            <p>
+              {{ m.coverage.recordingPct | number: '1.0-1' }}% of expected milkings have a recorded answer.
+              {{ m.dispatchMissing }} standing dispatch {{ m.dispatchMissing === 1 ? 'answer is' : 'answers are' }} missing and
+              {{ m.dispatchPending }} not yet recorded.
+            </p>
+          }
+          @if (m.coverage.uncertain) {
+            <p>
+              {{ m.coverage.uncertain }} expected {{ m.coverage.uncertain === 1 ? 'milking falls' : 'milkings fall' }} on animals whose
+              roster dates are approximate, so whether they were due is itself uncertain.
+            </p>
+          }
+          @if (r.comparison.percent === null) {
+            <p>No comparison with the previous {{ periodNoun() }}: {{ r.comparison.reason }}</p>
+          } @else if (r.comparison.from) {
+            <p>
+              Compared {{ span(r.comparison.from, r.comparison.to) }} ({{ litres(r.comparison.current) }}, {{ r.comparison.currentDays }} days)
+              with {{ span(r.comparison.previousFrom, r.comparison.previousTo) }} ({{ litres(r.comparison.previous) }},
+              {{ r.comparison.previousDays }} days); daily averages {{ litres(r.comparison.currentDailyAverage) }} against
+              {{ litres(r.comparison.previousDailyAverage) }}.
+            </p>
+          }
+          @if (q().session === 'all') {
+            <p>
+              Mean daily yield: {{ litres(r.metrics.meanDailyYield) }} per fully measured animal-day ·
+              {{ r.metrics.eligibleAnimalDays }} counted, {{ r.metrics.excludedAnimalDays }} left out.
+            </p>
+          }
+          <p appHelp>
+            Before the farm started recording here there are no records, and recording obligations are unknown.
+            Occasional dispatches and retained milk may not be fully recorded.
+          </p>
+        </div>
+      </details>
+    }
+
+    <div class="analytics-split">
+      <!-- CHART, and the same days as a table with where the milk went. -->
+      <section appChartPanel class="space-y-3" aria-labelledby="chart-heading">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 appSectionHeading id="chart-heading">Production and dispatch</h2>
+          <ul class="legend" aria-label="Legend">
+            <li><span class="key key-bar"></span>Measured</li>
+            <li><span class="key key-open"></span>Partial</li>
+            <li><span class="key key-line"></span>Dispatched</li>
+          </ul>
+        </div>
+        <p appHelp size="xs" class="text-pretty">
+          Litres by {{ q().view === 'day' ? 'session' : 'day' }}. A gap means no measurement. Select a bar to show that
+          {{ q().view === 'day' ? 'session' : 'day' }} across the page.
+        </p>
+        <div class="h-64 min-w-0 overflow-hidden">
+          <canvas
+            baseChart
+            type="bar"
+            [data]="$any(chartData())"
+            [options]="$any(chartOptions())"
+            (chartClick)="selectPoint($event)"
+            aria-label="Measured production and recorded dispatch in litres"
+            role="img"
+          ></canvas>
+        </div>
+        <!-- Keyboard and screen-reader route to the same selection as the bars. -->
+        <div class="bucket-chips" role="group" [attr.aria-label]="'Select a ' + (q().view === 'day' ? 'session' : 'day')">
+          @for (b of r.buckets; track b.key) {
+            <button type="button" [attr.aria-pressed]="selected()?.key === b.key" [attr.aria-label]="bucketLabel(b)" (click)="selectBucket(b)">
+              {{ bucketName(b, q().view !== 'day') }}
+            </button>
+          }
+        </div>
+        <button
+          appButton
+          variant="link"
+          type="button"
+          [attr.aria-expanded]="showData()"
+          aria-controls="analytics-chart-data"
+          (click)="showData.set(!showData())"
+        >
+          {{ showData() ? 'Hide' : 'Show' }} the {{ q().view === 'day' ? 'sessions' : 'days' }} as a table
+        </button>
+        <div id="analytics-chart-data" [hidden]="!showData()" appScrollRegion="Production and dispatch by {{ q().view === 'day' ? 'session' : 'day' }}">
+          <table appChartDataTable class="data-table days-table">
+            <caption class="sr-only">Production, dispatch and records by {{ q().view === 'day' ? 'session' : 'day' }}</caption>
+            <thead>
+              <tr>
+                <th appCell scope="col">{{ q().view === 'day' ? 'Session' : 'Day' }}</th>
+                <th appCell numeric scope="col">Measured</th>
+                <th appCell numeric scope="col">Sold</th>
+                <th appCell numeric scope="col">Not sold</th>
+                <th appCell numeric scope="col">Difference</th>
+                <th appCell scope="col">Records</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of r.buckets; track b.key) {
+                <tr [class.is-picked]="selected()?.key === b.key">
+                  <th appCell scope="row" class="whitespace-nowrap font-normal">{{ bucketName(b) }}</th>
+                  <td appCell numeric><ng-container *ngTemplateOutlet="amount; context: { $implicit: producedAmount(b.produced, b.coverage) }" /></td>
+                  <td appCell numeric><ng-container *ngTemplateOutlet="amount; context: { $implicit: partAmount(b.sold, b) }" /></td>
+                  <td appCell numeric><ng-container *ngTemplateOutlet="amount; context: { $implicit: partAmount(b.nonSale, b) }" /></td>
+                  <td appCell numeric><ng-container *ngTemplateOutlet="amount; context: { $implicit: differenceAmount(b) }" /></td>
+                  <td appCell>
+                    <span appBadge [tone]="standing(b).tone">{{ standing(b).label }}</span>
+                    @if (standing(b).tone !== 'success') {
+                      <span class="block pt-1 text-xs text-content-muted">{{ coverageText(b.coverage) }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TO RECORD: each gap opens the sheet that fills it. -->
+      <section class="space-y-3" aria-labelledby="review-heading" data-role="to-review">
+        <h2 appSectionHeading id="review-heading">Still to record</h2>
+        @if (toReview().length) {
+          <ul class="review-list">
+            @for (x of reviewShown(); track x.b.key) {
+              <li>
+                <p class="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span class="font-medium">{{ bucketName(x.b) }}</span>
+                  <span class="text-sm text-content-secondary">
+                  @if (x.milking) { {{ x.milking }} milking {{ x.milking === 1 ? 'answer' : 'answers' }} }
+                  @if (x.milking && x.dispatch) { · }
+                  @if (x.dispatch) { {{ x.dispatch }} dispatch {{ x.dispatch === 1 ? 'answer' : 'answers' }} }
+                  </span>
+                </p>
+                <dl class="review-links">
+                  @if (x.milking) {
+                    <div>
+                      <dt>Milking</dt>
+                      <dd>
+                        @for (s of sessionsFor(x.b, 'milking'); track s) {
+                          <a appTextLink tone="strong" routerLink="/milk/milking" [queryParams]="{ on: x.b.on, session: s }" [attr.aria-label]="sheetLabel(s, 'milking', x.b)">{{ s === 'morning' ? 'Morning' : 'Evening' }}</a>
+                        }
+                      </dd>
+                    </div>
+                  }
+                  @if (x.dispatch) {
+                    <div>
+                      <dt>Dispatch</dt>
+                      <dd>
+                        @for (s of sessionsFor(x.b, 'dispatch'); track s) {
+                          <a appTextLink tone="strong" routerLink="/milk/dispatch" [queryParams]="{ on: x.b.on, session: s }" [attr.aria-label]="sheetLabel(s, 'dispatch', x.b)">{{ s === 'morning' ? 'Morning' : 'Evening' }}</a>
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              </li>
+            }
+          </ul>
+          @if (toReview().length > 6) {
+            <button appButton variant="link" type="button" [attr.aria-expanded]="showAllReview()" (click)="showAllReview.set(!showAllReview())">
+              {{ showAllReview() ? 'Show the latest 6' : 'Show all ' + toReview().length + ' ' + (q().view === 'day' ? 'sessions' : 'days') }}
+            </button>
+          }
+        } @else {
+          <p appHelp>Every expected milking and dispatch in {{ selected() ? bucketName(selected()!) : 'this ' + periodNoun() }} has an answer.</p>
+        }
+      </section>
+    </div>
+
+    <!-- BY ANIMAL. Its own heading says what it covers, including a picked day. -->
+    <section class="space-y-3" aria-labelledby="animals-heading" data-role="by-animal">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 appSectionHeading id="animals-heading">By animal</h2>
+        <p class="text-sm text-content-secondary" data-role="animals-scope">
+          {{ detailScope() }} · {{ r.production.totalItems }} {{ r.production.totalItems === 1 ? 'animal' : 'animals' }} expected in milk
+        </p>
+      </div>
+
+      <div appScrollRegion="Milk by animal">
+        <table class="data-table animal-table">
+          <caption class="sr-only">Milk by animal, {{ detailScope() }}</caption>
+          <thead>
+            <tr>
+              <th appCell scope="col" [attr.aria-sort]="ariaSort('identifier')">
+                <button type="button" class="sort" (click)="sortBy('identifier')">Animal<span class="sort-mark" [attr.data-dir]="q().sort === 'identifier' ? q().direction : null"></span></button>
+              </th>
+              <th appCell numeric scope="col" [attr.aria-sort]="ariaSort('litres')">
+                <button type="button" class="sort" (click)="sortBy('litres')">Measured milk<span class="sort-mark" [attr.data-dir]="q().sort === 'litres' ? q().direction : null"></span></button>
+              </th>
+              <th appCell numeric scope="col">Per milking</th>
+              <th appCell scope="col">Milkings measured</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of r.production.items; track a.id) {
+              <tr>
+                <td appCell data-label="Animal">
+                  <a class="identifier-link whitespace-nowrap" [routerLink]="['/animals', a.id]">{{ a.identifier }}</a>
+                  {{ a.name }}
+                  @if (a.tag) { <span class="text-content-muted"> · {{ a.tag }}</span> }
+                </td>
+                <td appCell numeric data-label="Measured milk"><ng-container *ngTemplateOutlet="amount; context: { $implicit: producedAmount(a.litres, a.coverage) }" /></td>
+                <td appCell numeric data-label="Per milking"><ng-container *ngTemplateOutlet="amount; context: { $implicit: perMilking(a) }" /></td>
+                <td appCell data-label="Milkings measured">
+                  {{ a.coverage.measured }} of {{ a.coverage.expected }}
+                  @if (coverageText(a.coverage) !== 'Nothing missing') {
+                    <span class="block text-xs text-content-muted">{{ coverageText(a.coverage) }}</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td appCell colspan="4" tone="muted">No animal was expected in milk in {{ selected() ? bucketName(selected()!) : 'this ' + periodNoun() }}.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (visiblePage().totalItems > visiblePage().pageSize) {
+        <app-pagination
+          label="Animals"
+          [page]="visiblePage().page"
+          [pageSize]="visiblePage().pageSize"
+          [total]="visiblePage().totalItems"
+          [disabled]="loading()"
+          (pageChange)="url.set({ page: '' + $event })"
+          (sizeChange)="change({ pageSize: '' + $event }, false)"
+        />
+      }
+    </section>
+    </div>
+  }
+</div>

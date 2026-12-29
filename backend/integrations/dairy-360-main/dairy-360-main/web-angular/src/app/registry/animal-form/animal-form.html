@@ -1,0 +1,230 @@
+
+    <!-- A real <form [appWriteLock]="state">, which is what makes Enter submit from any text field.
+         Before this there was no form element anywhere in the registry and
+         every button was type="button", so Enter did nothing on any screen. -->
+    <form data-page-layout="entry" [appWriteLock]="state" class="mx-auto max-w-2xl" (submit)="onSubmit($event)">
+      <header class="mb-4">
+        <h2 appPageHeading>Add an animal</h2>
+        <p appHelp class="mt-1">
+          An animal that came from elsewhere, or one born here whose mother nobody remembers. An
+          animal born here whose mother is on the farm is created by her calving — choose
+          <em>Born here, mother is on the farm</em> to see how.
+        </p>
+      </header>
+
+      <div class="space-y-4">
+        <div appCard>
+          <div appSectionLabel legend>Where did it come from?</div>
+          <app-chip-group
+            name="origin"
+            label="Where did it come from?"
+            [options]="originChips"
+            [value]="origin()"
+            (changed)="setOrigin($any($event))"
+          />
+          @if (bornHere()) {
+            <p class="mt-2 text-xs text-content-muted" data-role="born-here-help">
+              Recorded as born on the farm with its mother not known. If you do remember the
+              mother, add her and record the calving instead — that keeps the family line.
+            </p>
+          }
+
+          @if (motherHere()) {
+            <div class="mt-3 space-y-3 text-sm" data-role="mother-here-help">
+              <p>
+                Record it from its mother’s side. Its birth is her calving, so recording the
+                calving creates this animal and links it to her. That works however old it is now,
+                milking cows included.
+              </p>
+              <ol class="list-decimal space-y-1 pl-5 text-content-secondary">
+                <li>
+                  If the mother is not in the records yet, add her first:
+                  <button type="button" data-role="add-mother" (click)="setOrigin('acquired')"
+                    class="font-medium underline">add the mother</button>.
+                </li>
+                <li>
+                  Record her calving. The calving date is this animal’s birth date; a month or a
+                  guessed year is fine. Under <em>Which calf is this?</em> choose a new calf and type
+                  its name.
+                </li>
+                <li>Add its post number and ear tag on its own record afterwards.</li>
+                <li>If it has calved itself, record its calvings next, oldest first.</li>
+              </ol>
+              <p class="text-xs text-content-muted">
+                Already entered it as bought in? Record the mother’s calving anyway and pick it under
+                <em>Which calf is this?</em> instead of a new calf: it becomes born here, with no
+                duplicate.
+              </p>
+              <div>
+                <a appButton href="/animals/calvings/new" (click)="openCalving($event)" data-role="record-calving">
+                  Record the mother’s calving
+                </a>
+              </div>
+            </div>
+          } @else {
+          <div appSectionLabel legend class="mt-4">Sex</div>
+          <app-chip-group
+            name="sex"
+            label="Sex"
+            [options]="sexChips"
+            [value]="sex()"
+            (changed)="sex.set($any($event))"
+          />
+          @if (state.fieldError('sex'); as e) {
+            <p appErrorText class="mt-2" data-role="error-sex">{{ e }}</p>
+          }
+
+          <div class="mt-4 grid gap-3 sm:grid-cols-2">
+            <label class="block">
+              <span appFieldLabel>Name (optional)</span>
+              <input
+                #firstField
+                data-role="name"
+                [value]="name()"
+                (input)="name.set($any($event.target).value)"
+                appInput
+                class="w-full"
+              />
+            </label>
+            @if (!bornHere()) {
+              <app-identifier-input
+                field="acquired_from"
+                label="Acquired from"
+                [value]="from()"
+                [suggestions]="identifiers.values().acquired_from"
+                (changed)="from.set($event)"
+              />
+            }
+            <label class="block">
+              <span appFieldLabel>Post no. (optional)</span>
+              <input
+                data-role="post_no"
+                [value]="postNo()"
+                (input)="postNo.set($any($event.target).value)"
+                appInput
+                class="w-full"
+              />
+            </label>
+            <label class="block">
+              <span appFieldLabel>Ear tag (optional)</span>
+              <input
+                data-role="tag_no"
+                [value]="tagNo()"
+                (input)="tagNo.set($any($event.target).value)"
+                appInput
+                class="w-full"
+              />
+            </label>
+          </div>
+          <p class="mt-2 text-xs text-content-subtle">
+            Post number and ear tag are attributes, not identity — both change over an animal's
+            life.
+          </p>
+          }
+        </div>
+
+        @if (!motherHere()) {
+
+        <!-- Placed directly under the identity fields it watches, not near the
+             submit button: the useful moment is while the name is still being
+             typed, not after the decision to save has been made. -->
+        <app-duplicate-warning
+          [name]="name()"
+          [postNo]="postNo()"
+          [tagNo]="tagNo()"
+          [sex]="sex()"
+          [refreshToken]="writes()"
+        />
+
+        @if (bornHere()) {
+          <app-precision-date
+            label="When was it born?"
+            [error]="state.fieldError('birth_on') ?? state.fieldError('birth_precision')"
+            (changed)="birth.set($event)"
+          />
+          <p class="-mt-2 px-1 text-xs text-content-muted">
+            Required, because the birth is the record of where it came from. A guessed year is
+            fine: type the year and tick the guess box.
+          </p>
+        } @else {
+          <app-precision-date
+            label="When did it arrive on the farm?"
+            [error]="state.fieldError('occurred_on') ?? state.fieldError('date_precision')"
+            (changed)="acquired.set($event)"
+          />
+
+          <!-- explain=false: the no-default rationale is one sentence and it is
+               identical on both controls, so printing it twice on one page trains
+               the reader to skip it. Said once, above. -->
+          <app-precision-date
+            label="Birth date — optional, but not its precision"
+            [explain]="false"
+            [error]="state.fieldError('birth_on') ?? state.fieldError('birth_precision')"
+            (changed)="birth.set($event)"
+          />
+          <p class="-mt-2 px-1 text-xs text-content-muted">
+            Leave the birth date blank if you do not know it. Without one the animal shows as heifer
+            or male even if it is visibly a calf — the age rule has no date to test. An estimated year
+            is the fix: type the year and tick the guess box.
+          </p>
+        }
+
+        <app-identifier-input
+          field="observed_by"
+          label="Observed by"
+          [value]="observedBy()"
+          [suggestions]="identifiers.values().observed_by"
+          (changed)="observedBy.set($event)"
+        />
+
+        @if (state.formError(fields); as e) {
+          <p appErrorPanel data-role="error-form">{{ e }}</p>
+        }
+
+        <div class="flex items-center gap-3">
+          <button
+            type="submit"
+            data-role="submit"
+            [appButtonDisabled]="!canSubmit()"
+            appButton
+            reason="animal-submit-reason"
+            [busy]="state.submitting()"
+          >
+            Add animal
+          </button>
+          @if (blockedReason(); as r) {
+            <span appHelp data-role="blocked" id="animal-submit-reason">{{ r }}</span>
+          }
+        </div>
+        }
+
+        @if (state.result(); as r) {
+          <div class="rounded-xl border border-success-line bg-success-bg p-4" data-role="result">
+            <p class="text-sm font-medium text-success-strong">
+              Added {{ r.animal_id }}{{ r.animal.animal.name ? ' — ' + r.animal.animal.name : '' }}
+            </p>
+            <p class="mt-1 text-sm text-success-fg">
+              Status <span class="font-mono">{{ r.animal.status?.status }}</span
+              >, birth
+              <span class="font-mono">{{
+                r.animal.status?.birth_on
+                  ? r.animal.status.birth_on + ' (' + r.animal.status.birth_precision + ')'
+                  : 'unknown'
+              }}</span>
+            </p>
+            <button
+              type="button"
+              (click)="open(r.animal_id)"
+              class="mt-2 text-sm font-medium text-success-strong underline"
+            >
+              Open its record
+            </button>
+          </div>
+        }
+      </div>
+      @if (!motherHere()) {
+        <p class="mt-2 text-xs text-content-muted">
+          Cmd/Ctrl+Enter saves from a field when the record is ready.
+        </p>
+      }
+    </form>

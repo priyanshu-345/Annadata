@@ -429,7 +429,7 @@ export const VeridianTracePortalPage: React.FC = () => {
       <PageHeader
         moduleCode="Integrated APK Portal · com.example.veridian_trace (Flutter Android)"
         title="Veridian Trace — GS1 Chain-of-Custody, GACP & ZK Portal"
-        subtitle="Complete web mirror of every screen & service extracted from your uploaded app-debug.apk (48 MB): GS1 Batch QR, 7 Custody Events, 8 Stakeholder Roles, 18-item GACP Compliance, Consumer Verify & ZK Geofence Proof."
+        subtitle="Complete web mirror of every screen & service extracted from com.example.veridian_trace: GS1 Batch QR, 7 Custody Events, 8 Stakeholder Roles, 18-item GACP Compliance, Consumer Verify & ZK Geofence Proof."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE4DC] bg-white px-2.5 py-1.5 text-xs font-bold">
@@ -441,11 +441,11 @@ export const VeridianTracePortalPage: React.FC = () => {
               </select>
             </div>
             <a
-              href="/veridian-trace-app-debug.apk"
-              download="veridian-trace-app-debug.apk"
+              href="/annadata-ai.apk"
+              download="Annadata-AI.apk"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] px-3.5 py-2 text-xs font-extrabold text-white shadow"
             >
-              <Download className="h-4 w-4" /> Download APK (48 MB)
+              <Download className="h-4 w-4" /> Get Annadata APK
             </a>
           </div>
         }

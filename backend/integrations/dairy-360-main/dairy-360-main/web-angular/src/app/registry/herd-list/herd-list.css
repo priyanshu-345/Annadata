@@ -1,0 +1,11 @@
+:host { display: block; }
+.herd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1rem; }
+.herd-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.tool-label { display: block; margin-bottom: 0.25rem; font-size: 0.8125rem; font-weight: 500; color: rgb(var(--text-secondary)); }
+.sort:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }
+.animal-name { margin-left: 0.5rem; color: rgb(var(--text-primary)); }
+.animal-tag { margin-left: 0.5rem; font-size: 0.8125rem; color: rgb(var(--text-muted)); }
+.sort { display: inline-flex; align-items: center; gap: 0.25rem; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.sort-mark { width: 0; height: 0; border-inline: 4px solid transparent; opacity: 0; }
+.sort-mark[data-dir='asc'] { border-bottom: 5px solid currentColor; opacity: 1; }
+.sort-mark[data-dir='desc'] { border-top: 5px solid currentColor; opacity: 1; }
