@@ -112,7 +112,10 @@ def load_all_models() -> None:
     _disease_risk_art = _load_pkl("disease_risk_model.pkl")
     _smart_irr_art = _load_pkl("smart_irrigation_model.pkl")
     _smart_yield_art = _load_pkl("smart_sensor_yield_model.pkl")
-    _fert_dc_art = _load_pkl("fertilizer_datacore_model.pkl")
+    import os
+
+    if os.getenv("SKIP_LARGE_MODELS") != "1":
+        _fert_dc_art = _load_pkl("fertilizer_datacore_model.pkl")
     _soil_type_dc_art = _load_pkl("soil_type_datacore_model.pkl")
 
     disease_p = MODELS_DIR / "crop_disease_model.pt"

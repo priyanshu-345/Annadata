@@ -1,0 +1,19 @@
+# Slim production requirements for Render Free Tier (512 MB RAM).
+# Heavy deep-learning packages (torch, tensorflow, ultralytics) are lazy/optional
+# so FastAPI, Gemini AI, Supabase, scikit-learn models, OpenCV headless, Anumaan,
+# GeoPulse, Soil Photo, Mandi ML & Weather boot cleanly without OOM crashes.
+# To enable PyTorch/YOLO/TFLite on a paid Render instance (2GB+ RAM), use requirements.txt.
+
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+httpx>=0.27.0
+python-dotenv>=1.0.0
+pydantic>=2.0.0
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+pillow>=10.0.0
+opencv-python-headless>=4.8.0
+psycopg2-binary>=2.9.9
