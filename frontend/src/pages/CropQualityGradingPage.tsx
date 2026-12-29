@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Award, CheckCircle2, QrCode, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../config/apiBase';
 import { CameraUploadCapture } from '../components/CameraUploadCapture';
 import { formatInr, PageHeader, SectionCard, StatCard, StatusBadge } from '../components/ui';
@@ -43,8 +44,9 @@ interface BuyerRow {
 
 export const CropQualityGradingPage: React.FC = () => {
   const { activeFarm, t } = useApp();
+  const { user } = useAuth();
   const [crop, setCrop] = useState('Tomato');
-  const [farmerName, setFarmerName] = useState(activeFarm.ownerName || 'Farmer');
+  const [farmerName, setFarmerName] = useState(user?.name || activeFarm.name || 'Farmer');
   const [location, setLocation] = useState(activeFarm.district || 'Uttar Pradesh');
   const [quantityQ, setQuantityQ] = useState(50);
   const [busy, setBusy] = useState(false);
@@ -76,11 +78,11 @@ export const CropQualityGradingPage: React.FC = () => {
     } catch {}
   };
 
-  const handleCapture = async (file: File) => {
+  const handleCapture = async (blob: Blob) => {
     setBusy(true);
     try {
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', blob, `${crop.toLowerCase()}.jpg`);
       fd.append('crop', crop);
       fd.append('farmerName', farmerName);
       fd.append('location', location);
@@ -137,8 +139,8 @@ export const CropQualityGradingPage: React.FC = () => {
           </div>
           <CameraUploadCapture
             title={busy ? 'Analyzing 6 Stages…' : `Scan ${crop} Photo`}
-            subtitle="Clear daylight photo on plain background gives best grading screening"
-            onImageReady={(file) => handleCapture(file)}
+            captureLabel={`Grade ${crop} Photo`}
+            onCapture={({ blob }) => handleCapture(blob)}
           />
         </SectionCard>
 

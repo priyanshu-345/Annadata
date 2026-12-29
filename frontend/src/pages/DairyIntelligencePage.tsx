@@ -125,7 +125,7 @@ export const DairyIntelligencePage: React.FC = () => {
   const [breedForm, setBreedForm] = useState({ animalId: 'COW-001', heatSigns: 'Restlessness / Increased movement', inseminationDate: new Date().toISOString().slice(0, 10), sireBreed: 'Sahiwal AI', pregnancyCheck: 'Pending' });
 
   // Heat Stress
-  const [thiData, setThiData] = useState<{ source: string; tempC: number; humidityPct: number; thi: number; level: string; variant: 'good' | 'warn' | 'bad'; actions: string[]; nextDayForecast?: { date: string; maxTempC: number; rhPct: number; thi: number; level: string } } | null>(null);
+  const [thiData, setThiData] = useState<{ source: string; tempC: number; humidityPct: number; thi: number; level: string; variant: 'good' | 'warn' | 'risk'; actions: string[]; nextDayForecast?: { date: string; maxTempC: number; rhPct: number; thi: number; level: string } } | null>(null);
   const [customTemp, setCustomTemp] = useState('');
   const [customRh, setCustomRh] = useState('');
 
@@ -318,7 +318,7 @@ export const DairyIntelligencePage: React.FC = () => {
         <StatCard label="Registered Animals" value={String(animals.length)} hint="Digital health IDs" icon={<ShieldCheck className="h-4 w-4" />} tone="green" />
         <StatCard label="Total Milk Logged" value={`${milkSummary?.totalLitres ?? 0} L`} hint={`${formatInr(milkSummary?.totalRevenueInr ?? 0)} revenue`} icon={<Droplets className="h-4 w-4" />} tone="sky" />
         <StatCard label="Payment Mismatches" value={String(milkSummary?.paymentDiscrepancies ?? 0)} hint={`Diff: ${formatInr(milkSummary?.pendingDiffInr ?? 0)}`} icon={<AlertTriangle className="h-4 w-4" />} tone={(milkSummary?.paymentDiscrepancies ?? 0) > 0 ? 'amber' : 'green'} />
-        <StatCard label="Live Heat Stress (THI)" value={thiData ? `${thiData.thi}` : '—'} hint={thiData?.level || 'Loading…'} icon={<ThermometerSun className="h-4 w-4" />} tone={thiData?.variant === 'bad' ? 'red' : thiData?.variant === 'warn' ? 'amber' : 'green'} />
+        <StatCard label="Live Heat Stress (THI)" value={thiData ? `${thiData.thi}` : '—'} hint={thiData?.level || 'Loading…'} icon={<ThermometerSun className="h-4 w-4" />} tone={thiData?.variant === 'risk' ? 'red' : thiData?.variant === 'warn' ? 'amber' : 'green'} />
       </div>
 
       {/* Responsive Scrollable Tab Bar */}
@@ -387,7 +387,7 @@ export const DairyIntelligencePage: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap gap-1.5 items-center justify-between pt-1 border-t border-[#E3EAE3]">
                     <span>Milk: <strong>{a.baseline_milk_l} L/d</strong></span>
-                    <StatusBadge variant={a.health_status === 'Normal' ? 'good' : a.health_status.includes('High') ? 'bad' : 'warn'}>{a.health_status}</StatusBadge>
+                    <StatusBadge variant={a.health_status === 'Normal' ? 'good' : a.health_status.includes('High') ? 'risk' : 'warn'}>{a.health_status}</StatusBadge>
                   </div>
                 </div>
               ))}
@@ -448,7 +448,7 @@ export const DairyIntelligencePage: React.FC = () => {
                     <div className="font-extrabold">{l.animal_id} · Temp {l.temp_c}°C · Milk {l.milk_today_l}L</div>
                     <div className="text-[11px] text-[#5B6D62]">Feed {l.feed_intake_pct}% · Rumination {l.rumination_min} min · {l.alerts.length} alert(s)</div>
                   </div>
-                  <StatusBadge variant={l.risk_level === 'Normal' ? 'good' : l.risk_level.includes('High') ? 'bad' : 'warn'}>{l.risk_level}</StatusBadge>
+                  <StatusBadge variant={l.risk_level === 'Normal' ? 'good' : l.risk_level.includes('High') ? 'risk' : 'warn'}>{l.risk_level}</StatusBadge>
                 </div>
               ))}
             </div>
@@ -590,7 +590,7 @@ export const DairyIntelligencePage: React.FC = () => {
                         <td className="pr-2 tabular-nums">{l.total_l}L</td>
                         <td className="pr-2">{l.fat_pct}/{l.snf_pct}</td>
                         <td className="pr-2 font-bold">{formatInr(l.revenue_inr)}</td>
-                        <td>{Math.abs(diff) >= 1 ? <StatusBadge variant="bad">Diff {formatInr(diff)}</StatusBadge> : <StatusBadge variant="good">{l.adulteration_flag}</StatusBadge>}</td>
+                        <td>{Math.abs(diff) >= 1 ? <StatusBadge variant="risk">Diff {formatInr(diff)}</StatusBadge> : <StatusBadge variant="good">{l.adulteration_flag}</StatusBadge>}</td>
                       </tr>
                     );
                   })}

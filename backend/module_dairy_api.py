@@ -659,9 +659,9 @@ def _compute_thi(temp_c: float, rh_pct: float) -> float:
 
 def _thi_tier(thi: float) -> Dict[str, Any]:
     if thi >= 89:
-        return {"level": "Severe Heat Stress", "variant": "bad", "actions": ["Run misting/sprinklers + high-speed barn fans continuously", "Provide chilled clean drinking water 24×7", "Shift heavy feeding to cooler night/early morning hours", "Call vet immediately if open-mouth panting or collapse"]}
+        return {"level": "Severe Heat Stress", "variant": "risk", "actions": ["Run misting/sprinklers + high-speed barn fans continuously", "Provide chilled clean drinking water 24×7", "Shift heavy feeding to cooler night/early morning hours", "Call vet immediately if open-mouth panting or collapse"]}
     if thi >= 79:
-        return {"level": "High Heat Stress", "variant": "bad", "actions": ["Ensure deep shade + cross-ventilation", "Add clean drinking water points (100+ L/day per lactating animal)", "Monitor respiratory rate & sudden milk drop"]}
+        return {"level": "High Heat Stress", "variant": "risk", "actions": ["Ensure deep shade + cross-ventilation", "Add clean drinking water points (100+ L/day per lactating animal)", "Monitor respiratory rate & sudden milk drop"]}
     if thi >= 72:
         return {"level": "Mild-Moderate Stress", "variant": "warn", "actions": ["Keep fresh cool water available", "Avoid afternoon grazing in direct sun", "Observe reduced feed intake or restlessness"]}
     return {"level": "Comfortable (No Heat Stress)", "variant": "good", "actions": ["Maintain clean bedding, airflow & regular feeding schedule"]}

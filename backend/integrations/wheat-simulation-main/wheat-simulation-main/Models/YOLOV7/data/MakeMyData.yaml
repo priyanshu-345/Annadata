@@ -1,6 +1,0 @@
-
-train : D:\train
-val : D:\val
-nc: 1
-
-names: ["wheat"]
