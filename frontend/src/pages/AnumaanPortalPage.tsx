@@ -367,7 +367,7 @@ export const AnumaanPortalPage: React.FC = () => {
       <PageHeader
         moduleCode="ANUMAAN (अनुमान) · 4 Integrated AI & Voice Projects"
         title={t('Anumaan — Orchard AI, Steps, Call Center & Voice Hub', 'अनुमान — फल AI, स्टेप्स, कॉल सेंटर व वॉइस असिस्टेंट')}
-        subtitle="Integrated AS-IS inside backend/integrations/: FruitNeRF-main, OpenWorkoutTracker-master, Farmer-Call-Center-master (Krashak.AI), and Farming-Voice-Assistant-main (SIH 2025)."
+        subtitle="Integrated AS-IS inside backend/integrations/: FruitNeRF-main, OpenWorkoutTracker-master, Farmer-Call-Center-master (Krashak.AI), and Kishan Ka Sathi (Voice Assistant)."
         actions={<StatusBadge variant="good">4 Modules Active</StatusBadge>}
       />
 
@@ -382,7 +382,7 @@ export const AnumaanPortalPage: React.FC = () => {
         <StatCard label="1. FruitNeRF-main" value={fnStatus?.repoPresent ? `${fnStatus.templates.filter((x) => x.present).length} .ply` : 'Ready'} hint="3D Orchard Fruit Counter" icon={<Apple className="h-4 w-4" />} tone="green" />
         <StatCard label="2. OpenWorkoutTracker" value={portalStatus?.OpenWorkoutTracker?.present ? `${sessions.length} saved` : 'Ready'} hint="PeakFinder Step Computer" icon={<Activity className="h-4 w-4" />} tone="sky" />
         <StatCard label="3. Farmer-Call-Center" value={`${fccLogs.length} calls`} hint="Krashak.AI Call/SMS Desk" icon={<PhoneCall className="h-4 w-4" />} tone="amber" />
-        <StatCard label="4. Farming-Voice-AI" value="SIH 2025" hint="Embedded Native UI As-Is" icon={<Mic className="h-4 w-4" />} tone="default" />
+        <StatCard label="4. Kishan Ka Sathi" value="Live Voice" hint="किसान का साथी · Voice Hub" icon={<Mic className="h-4 w-4" />} tone="default" />
       </div>
 
       {/* 4-Tab Switcher */}
@@ -391,7 +391,7 @@ export const AnumaanPortalPage: React.FC = () => {
           { id: 'fruitnerf', label: '1. FruitNeRF (Fruit AI)', icon: Apple },
           { id: 'workout', label: '2. OpenWorkoutTracker', icon: Activity },
           { id: 'fcc', label: '3. Farmer Call Center (Krashak.AI)', icon: PhoneCall },
-          { id: 'voice_sih', label: '4. Farming Voice Assistant', icon: Mic },
+          { id: 'voice_sih', label: '4. Kishan Ka Sathi (किसान का साथी)', icon: Mic },
         ].map((item) => {
           const Icon = item.icon;
           return (
@@ -604,20 +604,20 @@ export const AnumaanPortalPage: React.FC = () => {
         </div>
       )}
 
-      {/* ──────────────── TAB 4: FARMING VOICE ASSISTANT (SIH 2025 — EMBEDDED AS-IS) ──────────────── */}
+      {/* ──────────────── TAB 4: KISHAN KA SATHI (LIVE VOICE HUB) ──────────────── */}
       {tab === 'voice_sih' && (
         <SectionCard
-          title="Farming-Voice-Assistant-main (SIH 2025) — Live Voice Hub"
-          subtitle="Original source kept untouched in backend/integrations/Farming-Voice-Assistant-main · Embed wired to Annadata Gemini AI + Smart Offline AI (never fails with 'Failed to fetch')"
+          title="Kishan Ka Sathi (किसान का साथी) — Live Voice Hub"
+          subtitle="Original source kept untouched in backend/integrations/Farming-Voice-Assistant-main · Wired to live Annadata Gemini AI + Smart Offline AI"
           right={
             <Link to="/assistant" className="rounded-xl bg-[#059669] text-white px-3 py-1.5 text-xs font-bold">
-              Open Annadata Gemini Voice →
+              Open Full Gemini Voice →
             </Link>
           }
         >
           <iframe
             src={`/integrations/farming-voice-assistant.html?api=${encodeURIComponent(API_BASE_URL)}&lang=${encodeURIComponent(lang)}`}
-            title="Farming Voice Assistant (SIH 2025)"
+            title="Kishan Ka Sathi — Live Voice Hub"
             className="w-full h-[540px] rounded-2xl border border-[#DCE4DC] bg-white"
             allow="microphone"
           />

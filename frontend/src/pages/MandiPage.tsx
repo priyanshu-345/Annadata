@@ -10,10 +10,11 @@ import {
   Tooltip,
   CartesianGrid,
 } from 'recharts';
-import { CheckCircle2, Gavel, Store, TrendingUp } from 'lucide-react';
+import { CheckCircle2, Gavel, MapPin, RefreshCw, Store, TrendingUp } from 'lucide-react';
 import { MANDI_QUOTES } from '../data/farmData';
 import { optimizeMarketChannels } from '../engines/aiEngines';
 import { useApp } from '../context/AppContext';
+import { useUserGps } from '../components/UserGpsPicker';
 import { formatInr, PageHeader, SectionCard, StatusBadge } from '../components/ui';
 import { SolvedProblemsStrip } from '../components/SolvedProblemsStrip';
 import { API_BASE_URL } from '../config/apiBase';
@@ -30,6 +31,47 @@ const PRICE_FORECAST_SERIES = [
 
 export const MandiPage: React.FC = () => {
   const { t } = useApp();
+  const { userGps } = useUserGps();
+  const [nearbyCrop, setNearbyCrop] = useState('Wheat');
+  const [nearbyLoading, setNearbyLoading] = useState(false);
+  const [nearbyData, setNearbyData] = useState<{
+    checkedAt: string;
+    dataGovConfigured: boolean;
+    liveGovDataReturned: boolean;
+    honestNote: string;
+    mandis: Array<{
+      name: string;
+      district: string;
+      state: string;
+      distanceKm: number;
+      mspRefInr: number | null;
+      minPriceInr: number | null;
+      maxPriceInr: number | null;
+      modalPriceInr: number | null;
+      deltaInr: number | null;
+      trend: string;
+      arrivalDate: string | null;
+      source: string;
+      googleUrl: string;
+      agmarknetUrl: string;
+    }>;
+  } | null>(null);
+
+  const loadNearbyMandis = async (cropName = nearbyCrop) => {
+    setNearbyLoading(true);
+    try {
+      const lat = userGps?.lat ?? 26.8467;
+      const lng = userGps?.lng ?? 80.9462;
+      const res = await fetch(`${API_BASE_URL}/api/mandi/nearby-live?lat=${lat}&lng=${lng}&crop=${encodeURIComponent(cropName)}`);
+      if (res.ok) setNearbyData(await res.json());
+    } finally {
+      setNearbyLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadNearbyMandis(nearbyCrop);
+  }, [userGps?.lat, userGps?.lng, nearbyCrop]);
   const [cropFilter, setCropFilter] = useState<'All' | 'Wheat' | 'Potato' | 'Mustard' | 'Mango (Dasheri)'>('All');
   const [quantityQ, setQuantityQ] = useState(100);
   const [distanceKm, setDistanceKm] = useState(28);
@@ -143,6 +185,72 @@ export const MandiPage: React.FC = () => {
       />
 
       <SolvedProblemsStrip problemNumbers={[22, 79, 82, 83, 84, 87, 88]} title="Live Mandi Rates, MSP, Transport Net Return, Price Forecast & Multi-Channel Selling (#22, #79, #82–#84, #87–#88)" />
+
+      {/* NEARBY 5 MANDIS BY USER'S GPS LOCATION (LIVE AGMARKNET + REAL ▲/▼ WHEN DATA_GOV_API_KEY SET) */}
+      <SectionCard
+        title={t('Nearby 5 Mandis (Live GPS & Current Rates)', 'मेरे पास की 5 मंडियाँ (लाइव GPS)')}
+        subtitle={
+          nearbyData
+            ? `${userGps ? userGps.label : 'Lucknow default — set your GPS in Home/Weather'} · Checked ${new Date(nearbyData.checkedAt).toLocaleTimeString('en-IN')}`
+            : 'Finding closest 5 real APMC mandis…'
+        }
+        right={
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={nearbyCrop} onChange={(e) => setNearbyCrop(e.target.value)} className="rounded-lg border border-[#DCE4DC] bg-white px-2.5 py-1.5 text-xs font-bold">
+              {['Wheat', 'Paddy', 'Potato', 'Onion', 'Tomato', 'Mustard', 'Maize', 'Soybean', 'Gram', 'Mango'].map((c) => <option key={c}>{c}</option>)}
+            </select>
+            <button onClick={() => loadNearbyMandis(nearbyCrop)} disabled={nearbyLoading} className="inline-flex items-center gap-1 rounded-lg bg-[#059669] px-3 py-1.5 text-xs font-bold text-white cursor-pointer disabled:opacity-60">
+              <RefreshCw className={`h-3.5 w-3.5 ${nearbyLoading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+          </div>
+        }
+      >
+        {nearbyData && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+              {nearbyData.mandis.map((m, idx) => (
+                <div key={m.name} className="rounded-2xl border border-[#DCE4DC] bg-[#F8FAF8] p-3 flex flex-col justify-between gap-2">
+                  <div>
+                    <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-[#059669]">
+                      <span>#{idx + 1} · {m.distanceKm} km</span>
+                      <MapPin className="h-3 w-3" />
+                    </div>
+                    <div className="font-extrabold text-[#0A2F1F] mt-0.5 leading-snug">{m.name}</div>
+                    <div className="text-[10px] text-[#5B6D62]">{m.district}, {m.state}</div>
+                  </div>
+                  {m.modalPriceInr ? (
+                    <div className="space-y-0.5 tabular-nums">
+                      <div className="text-lg font-black text-[#0A2F1F]">₹{m.modalPriceInr}/q</div>
+                      <div className="text-[10px] text-[#46574E]">Min ₹{m.minPriceInr} · Max ₹{m.maxPriceInr}</div>
+                      {m.deltaInr !== null && (
+                        <StatusBadge variant={m.deltaInr > 0 ? 'good' : m.deltaInr < 0 ? 'risk' : 'neutral'}>
+                          {m.deltaInr > 0 ? `▲ +₹${m.deltaInr}` : m.deltaInr < 0 ? `▼ ₹${m.deltaInr}` : '— Flat'}
+                        </StatusBadge>
+                      )}
+                      {m.arrivalDate && <div className="text-[10px] text-[#5B6D62]">{m.arrivalDate}</div>}
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      {m.mspRefInr ? (
+                        <div className="text-xs font-extrabold text-[#0A2F1F]">MSP Ref: ₹{m.mspRefInr}/q</div>
+                      ) : (
+                        <div className="text-[11px] font-bold text-[#5B6D62]">Live rate needs key</div>
+                      )}
+                      <div className="flex gap-1.5 pt-1">
+                        <a href={m.googleUrl} target="_blank" rel="noreferrer" className="flex-1 text-center rounded-lg bg-[#0284C7] text-white py-1 text-[10px] font-bold">Live Google</a>
+                        <a href={m.agmarknetUrl} target="_blank" rel="noreferrer" className="flex-1 text-center rounded-lg border border-[#DCE4DC] bg-white py-1 text-[10px] font-bold">AGMARKNET</a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className={`rounded-xl px-3.5 py-2 text-[11px] font-semibold ${nearbyData.liveGovDataReturned ? 'bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0]' : 'bg-[#FFFBEB] text-[#92400E] border border-[#FDE68A]'}`}>
+              {nearbyData.honestNote}
+            </div>
+          </div>
+        )}
+      </SectionCard>
 
       {/* REAL-TIME GOOGLE NEWS RSS MANDI RATE SEARCH */}
       <SectionCard

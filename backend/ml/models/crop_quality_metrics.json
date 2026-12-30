@@ -1,0 +1,14 @@
+{
+  "model": "Soft-Voting Ensemble (RandomForest + ExtraTrees)",
+  "classes": [
+    "Grade A",
+    "Grade B",
+    "Grade C",
+    "Non-Produce / Invalid",
+    "Processing Grade"
+  ],
+  "total_training_samples": 1220,
+  "internal_calibration_cv5_acc": 0.9648,
+  "trained_at": "2026-12-30T13:17:46.077173+00:00",
+  "honest_note": "Calibrated on physical LAB/HSV colour uniformity, visible defect ratio & produce fill-ratio priors (4 grades + Non-Produce rejection). Replace with real labeled Indian produce photos for commercial-grade certification."
+}

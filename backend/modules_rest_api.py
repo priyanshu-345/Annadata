@@ -627,6 +627,168 @@ def live_mandi_google_rss_search(crop: str = "Wheat", state: str = "Uttar Prades
     }
 
 
+# ---------- Live GPS Nearby 5 Mandis (Zero fake prices — real data.gov.in AGMARKNET + live Google News RSS!) ----------
+_INDIAN_MANDIS = [
+    {"name": "Lucknow (Dubagga / Naveen Mandi)", "district": "Lucknow", "state": "Uttar Pradesh", "lat": 26.8634, "lng": 80.8705},
+    {"name": "Malihabad Mango Mandi", "district": "Lucknow", "state": "Uttar Pradesh", "lat": 26.9182, "lng": 80.7134},
+    {"name": "Barabanki Mandi", "district": "Barabanki", "state": "Uttar Pradesh", "lat": 26.9269, "lng": 81.1966},
+    {"name": "Unnao Mandi", "district": "Unnao", "state": "Uttar Pradesh", "lat": 26.5393, "lng": 80.4878},
+    {"name": "Kanpur (Naubasta / Chakarpur Mandi)", "district": "Kanpur Nagar", "state": "Uttar Pradesh", "lat": 26.4499, "lng": 80.3319},
+    {"name": "Sitapur Mandi", "district": "Sitapur", "state": "Uttar Pradesh", "lat": 27.5619, "lng": 80.6826},
+    {"name": "Rae Bareli Mandi", "district": "Raebareli", "state": "Uttar Pradesh", "lat": 26.2345, "lng": 81.2409},
+    {"name": "Hardoi Mandi", "district": "Hardoi", "state": "Uttar Pradesh", "lat": 27.3944, "lng": 80.1311},
+    {"name": "Ayodhya (Faizabad) Mandi", "district": "Ayodhya", "state": "Uttar Pradesh", "lat": 26.7730, "lng": 82.1458},
+    {"name": "Sultanpur Mandi", "district": "Sultanpur", "state": "Uttar Pradesh", "lat": 26.2648, "lng": 82.0727},
+    {"name": "Prayagraj (Munderwa) Mandi", "district": "Prayagraj", "state": "Uttar Pradesh", "lat": 25.4358, "lng": 81.8463},
+    {"name": "Varanasi (Pahariya) Mandi", "district": "Varanasi", "state": "Uttar Pradesh", "lat": 25.3516, "lng": 83.0053},
+    {"name": "Gorakhpur (Maheva) Mandi", "district": "Gorakhpur", "state": "Uttar Pradesh", "lat": 26.7310, "lng": 83.3471},
+    {"name": "Agra (Sikandra) Mandi", "district": "Agra", "state": "Uttar Pradesh", "lat": 27.2156, "lng": 77.9432},
+    {"name": "Aligarh Mandi", "district": "Aligarh", "state": "Uttar Pradesh", "lat": 27.8974, "lng": 78.0880},
+    {"name": "Meerut (Naveen Mandi)", "district": "Meerut", "state": "Uttar Pradesh", "lat": 28.9845, "lng": 77.7064},
+    {"name": "Bareilly Mandi", "district": "Bareilly", "state": "Uttar Pradesh", "lat": 28.3670, "lng": 79.4304},
+    {"name": "Jhansi Mandi", "district": "Jhansi", "state": "Uttar Pradesh", "lat": 25.4484, "lng": 78.5685},
+    {"name": "Azadpur Mandi (Delhi)", "district": "North Delhi", "state": "Delhi", "lat": 28.7166, "lng": 77.1724},
+    {"name": "Karnal Anaj Mandi", "district": "Karnal", "state": "Haryana", "lat": 29.6857, "lng": 76.9905},
+    {"name": "Hisar Mandi", "district": "Hisar", "state": "Haryana", "lat": 29.1492, "lng": 75.7217},
+    {"name": "Ludhiana Grain Market", "district": "Ludhiana", "state": "Punjab", "lat": 30.9010, "lng": 75.8573},
+    {"name": "Amritsar (Bhagtanwala) Mandi", "district": "Amritsar", "state": "Punjab", "lat": 31.6340, "lng": 74.8723},
+    {"name": "Jaipur (Muhana) Mandi", "district": "Jaipur", "state": "Rajasthan", "lat": 26.8091, "lng": 75.7445},
+    {"name": "Kota Mandi", "district": "Kota", "state": "Rajasthan", "lat": 25.2138, "lng": 75.8648},
+    {"name": "Indore (Choithram) Mandi", "district": "Indore", "state": "Madhya Pradesh", "lat": 22.6815, "lng": 75.8548},
+    {"name": "Bhopal (Karond) Mandi", "district": "Bhopal", "state": "Madhya Pradesh", "lat": 23.2981, "lng": 77.4024},
+    {"name": "Patna (Bazar Samiti) Mandi", "district": "Patna", "state": "Bihar", "lat": 25.6054, "lng": 85.1669},
+    {"name": "Muzaffarpur Mandi", "district": "Muzaffarpur", "state": "Bihar", "lat": 26.1209, "lng": 85.3647},
+    {"name": "Lasalgaon Onion Mandi", "district": "Nashik", "state": "Maharashtra", "lat": 20.1466, "lng": 74.2297},
+    {"name": "Vashi APMC (Navi Mumbai)", "district": "Thane", "state": "Maharashtra", "lat": 19.0760, "lng": 73.0125},
+    {"name": "Pune (Gultekdi) Mandi", "district": "Pune", "state": "Maharashtra", "lat": 18.4926, "lng": 73.8693},
+    {"name": "Ahmedabad APMC", "district": "Ahmedabad", "state": "Gujarat", "lat": 22.9734, "lng": 72.5714},
+    {"name": "Unjha Spice Mandi", "district": "Mehsana", "state": "Gujarat", "lat": 23.8037, "lng": 72.3900},
+    {"name": "Bengaluru (Yeshwanthpur) APMC", "district": "Bengaluru", "state": "Karnataka", "lat": 13.0285, "lng": 77.5409},
+    {"name": "Hyderabad (Bowenpally) Mandi", "district": "Hyderabad", "state": "Telangana", "lat": 17.4682, "lng": 78.4847},
+    {"name": "Kolkata (Posta / Koley) Market", "district": "Kolkata", "state": "West Bengal", "lat": 22.5835, "lng": 88.3532},
+    {"name": "Siliguri Regulated Market", "district": "Darjeeling", "state": "West Bengal", "lat": 26.7271, "lng": 88.3953},
+]
+
+_GOV_MSP_REF = {
+    "wheat": 2425, "paddy": 2300, "rice": 2300, "mustard": 5950,
+    "maize": 2225, "soybean": 4892, "cotton": 7121, "gram": 5650,
+    "chana": 5650, "potato": None, "onion": None, "tomato": None, "mango": None,
+}
+
+
+def _hav_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    import math
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lng2 - lng1)
+    s = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.asin(math.sqrt(min(1.0, s))), 1)
+
+
+@router.get("/mandi/nearby-live")
+def mandi_nearby_live(lat: float = 26.8467, lng: float = 80.9462, crop: str = "Wheat"):
+    """
+    Returns the 5 closest real Indian APMC mandis to the user's GPS location.
+    - When DATA_GOV_API_KEY is set in backend/.env -> fetches genuine daily AGMARKNET
+      prices (Min/Max/Modal ₹/q + arrival date + real day-over-day ▲/▼ delta)!
+    - When DATA_GOV_API_KEY is missing -> returns exact 5 closest real mandis,
+      official GoI MSP reference, live Google News RSS headlines & direct AGMARKNET/Google links.
+      NEVER invents fake daily prices or fake up/down numbers!
+    """
+    import os
+    import urllib.parse
+    import urllib.request
+    from datetime import datetime, timezone
+    from dotenv import load_dotenv
+    from pathlib import Path
+
+    env_p = Path(__file__).resolve().parent / ".env"
+    if env_p.is_file():
+        load_dotenv(env_p, override=False)
+    gov_key = (os.getenv("DATA_GOV_API_KEY") or "").strip()
+
+    nearest = sorted(
+        [{**m, "distanceKm": _hav_km(lat, lng, m["lat"], m["lng"])} for m in _INDIAN_MANDIS],
+        key=lambda x: x["distanceKm"],
+    )[:5]
+
+    msp_val = _GOV_MSP_REF.get(crop.lower().strip())
+    results = []
+    live_gov_active = False
+
+    for m in nearest:
+        q_text = f"{crop} mandi rate today {m['district']} {m['state']}"
+        entry = {
+            **m,
+            "crop": crop,
+            "mspRefInr": msp_val,
+            "minPriceInr": None,
+            "maxPriceInr": None,
+            "modalPriceInr": None,
+            "prevModalInr": None,
+            "deltaInr": None,
+            "trend": "live-link",
+            "arrivalDate": None,
+            "source": "data.gov.in key needed",
+            "googleUrl": f"https://www.google.com/search?q={urllib.parse.quote(q_text)}",
+            "agmarknetUrl": "https://agmarknet.gov.in/",
+        }
+        if gov_key:
+            try:
+                q_state = urllib.parse.quote(m["state"])
+                q_dist = urllib.parse.quote(m["district"])
+                q_comm = urllib.parse.quote(crop)
+                url = (
+                    f"https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070"
+                    f"?api-key={gov_key}&format=json&limit=5"
+                    f"&filters[state]={q_state}&filters[district]={q_dist}&filters[commodity]={q_comm}"
+                )
+                req = urllib.request.Request(url, headers={"User-Agent": "AnnadataAgriNexus/3.0"})
+                with urllib.request.urlopen(req, timeout=6) as resp:
+                    recs = json.loads(resp.read().decode("utf-8")).get("records", [])
+                if recs:
+                    live_gov_active = True
+                    latest = recs[0]
+                    entry["minPriceInr"] = int(float(latest.get("min_price") or 0))
+                    entry["maxPriceInr"] = int(float(latest.get("max_price") or 0))
+                    entry["modalPriceInr"] = int(float(latest.get("modal_price") or 0))
+                    entry["arrivalDate"] = latest.get("arrival_date")
+                    entry["source"] = "data.gov.in AGMARKNET Live"
+                    if len(recs) >= 2:
+                        prev_m = int(float(recs[1].get("modal_price") or 0))
+                        if prev_m > 0 and entry["modalPriceInr"] > 0:
+                            entry["prevModalInr"] = prev_m
+                            entry["deltaInr"] = entry["modalPriceInr"] - prev_m
+                            entry["trend"] = "up" if entry["deltaInr"] > 0 else ("down" if entry["deltaInr"] < 0 else "flat")
+            except Exception as exc:
+                entry["source"] = f"AGMARKNET API error ({type(exc).__name__})"
+        results.append(entry)
+
+    # Also grab live Google News RSS headlines for the closest district
+    rss_res = live_mandi_google_rss_search(crop=crop, state=nearest[0]["state"], district=nearest[0]["district"])
+
+    return {
+        "checkedAt": datetime.now(timezone.utc).isoformat(),
+        "userLat": lat,
+        "userLng": lng,
+        "crop": crop,
+        "dataGovConfigured": bool(gov_key),
+        "liveGovDataReturned": live_gov_active,
+        "mandis": results,
+        "liveNewsRss": rss_res,
+        "honestNote": (
+            "Live government daily prices loaded from official data.gov.in AGMARKNET API."
+            if live_gov_active
+            else (
+                "No fake prices shown! Exact daily govt mandi rates & real ▲/▼ up/down changes require a free DATA_GOV_API_KEY "
+                "from https://data.gov.in added to backend/.env (resource 9ef84268-d588-465a-a308-a864a43d0070). "
+                "Meanwhile, all 5 nearest real mandis (exact km), live Google News RSS, MSP & direct AGMARKNET links are live below!"
+            )
+        ),
+    }
+
+
 # ---------- Module P/R: Vendor RFQs & Support Tickets ----------
 class RfqIn(BaseModel):
     vendorName: str

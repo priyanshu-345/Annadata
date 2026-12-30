@@ -92,6 +92,23 @@ def _img_to_b64(img: np.ndarray, quality: int = 80) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
 
 
+_cq_model_cache = {"loaded": False, "bundle": None}
+
+
+def _get_quality_model():
+    if not _cq_model_cache["loaded"]:
+        _cq_model_cache["loaded"] = True
+        from pathlib import Path
+        p = Path(__file__).resolve().parent / "ml" / "models" / "crop_quality_model.pkl"
+        if p.is_file():
+            try:
+                import joblib
+                _cq_model_cache["bundle"] = joblib.load(p)
+            except Exception:
+                _cq_model_cache["bundle"] = None
+    return _cq_model_cache["bundle"]
+
+
 @router.post("/analyze")
 async def analyze_produce(
     file: UploadFile = File(...),
@@ -180,13 +197,58 @@ async def analyze_produce(
         ripeness = "Unripe / Pale"
 
     # Stage 4: Visible Defect Screening (dark bruised/rot pixels inside produce mask)
-    dark_defect = inside & (v_vals < 70)
-    brown_defect = inside & (v_vals < 115) & (hsv[:, :, 0][inside] > 8) & (hsv[:, :, 0][inside] < 24) & (s_vals < 130)
-    defect_ratio = (float(np.sum(dark_defect | brown_defect)) / max(1.0, float(np.sum(inside)))) * 100.0
-    defect_pct = round(min(65.0, defect_ratio), 1)
+    dark_defect = v_vals < 70
+    brown_defect = (v_vals < 115) & (hsv[:, :, 0][inside] > 8) & (hsv[:, :, 0][inside] < 24) & (s_vals < 130)
+    dark_pct = (float(np.sum(dark_defect)) / max(1.0, float(np.sum(inside)))) * 100.0
+    brown_pct = (float(np.sum(brown_defect)) / max(1.0, float(np.sum(inside)))) * 100.0
+    defect_pct = round(min(65.0, (float(np.sum(dark_defect | brown_defect)) / max(1.0, float(np.sum(inside)))) * 100.0), 1)
 
-    # Stage 5: Preliminary Suggested Grade
-    if defect_pct <= 4.5 and colour_uniformity >= 78 and size_class in ("Medium", "Large", "Extra Large"):
+    # Strict Produce Subject Gate + Trained Ensemble Grading
+    gray = cv2.cvtColor(work, cv2.COLOR_BGR2GRAY)
+    lap_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+    cq_bundle = _get_quality_model()
+    ml_grade = None
+    ml_conf = 0.0
+    fill_ratio = float(np.sum(mask > 0)) / max(1.0, img_area)
+    if cq_bundle is not None:
+        feat = np.array([[
+            sat_mean, float(np.std(s_vals)), float(np.mean(v_vals)),
+            float(np.std(a_vals)), float(np.std(b_vals)), colour_uniformity,
+            dark_pct, brown_pct, fill_ratio,
+        ]], dtype=np.float32)
+        probs = cq_bundle["model"].predict_proba(feat)[0]
+        bi = int(np.argmax(probs))
+        ml_grade = cq_bundle["classes"][bi]
+        ml_conf = float(probs[bi]) * 100.0
+
+    is_invalid = (not detected_flag and sat_mean < 52.0) or lap_var < 20.0 or (ml_grade == "Non-Produce / Invalid" and ml_conf >= 55.0)
+    if is_invalid:
+        return {
+            "batchId": f"REJ-{secrets.token_hex(3).upper()}",
+            "isProduce": False,
+            "crop": crop_key,
+            "engine": "crop-quality-ml-subject-gate",
+            "stages": {
+                "stage1ObjectCount": 0,
+                "stage1Detected": False,
+                "stage2Size": "—",
+                "stage3ColourUniformityPct": 0.0,
+                "stage3Ripeness": "Not Produce",
+                "stage4VisibleDefectPct": 0.0,
+                "stage5SuggestedGrade": "Rejected — Not a Produce Photo",
+                "stage5ConfidencePct": round(ml_conf if ml_conf > 0 else 90.0, 1),
+            },
+            "passportHash": "",
+            "qrPayload": "",
+            "annotatedPreview": _img_to_b64(work, quality=72),
+            "baseRatePerQ": CROP_PROFILES[crop_key]["baseRateQ"],
+            "disclaimer": f"Subject Gate rejected this image — no clear {crop_key} produce detected (blurry, blank, or unrelated object). Capture a well-lit close-up of {crop_key}.",
+        }
+
+    # Stage 5: Preliminary Suggested Grade (Trained Soft-Voting Ensemble + physical guardrails)
+    if ml_grade and ml_grade in ("Grade A", "Grade B", "Grade C", "Processing Grade"):
+        grade = ml_grade
+    elif defect_pct <= 4.5 and colour_uniformity >= 78 and size_class in ("Medium", "Large", "Extra Large"):
         grade = "Grade A"
     elif defect_pct <= 12.0 and colour_uniformity >= 62:
         grade = "Grade B"
@@ -195,7 +257,7 @@ async def analyze_produce(
     else:
         grade = "Processing Grade"
 
-    conf = round(max(55.0, min(94.0, (82.0 if detected_flag else 61.0) + (colour_uniformity - 75.0) * 0.25)), 1)
+    conf = round(max(55.0, min(95.0, ml_conf if ml_grade else ((82.0 if detected_flag else 61.0) + (colour_uniformity - 75.0) * 0.25))), 1)
 
     # Draw visual annotations
     annotated = work.copy()
@@ -234,7 +296,9 @@ async def analyze_produce(
 
     return {
         "batchId": batch_id,
+        "isProduce": True,
         "crop": crop_key,
+        "engine": "crop-quality-ensemble-rf-et" if cq_bundle else "opencv-6stage-screening",
         "stages": {
             "stage1ObjectCount": obj_count,
             "stage1Detected": detected_flag,

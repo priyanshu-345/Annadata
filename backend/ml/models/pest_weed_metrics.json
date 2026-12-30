@@ -1,0 +1,14 @@
+{
+  "model": "Soft-Voting Ensemble (RandomForest + ExtraTrees)",
+  "classes": [
+    "Healthy Leaf / Crop",
+    "Non-Plant / Unrelated",
+    "Pest / Foliar Damage",
+    "Weed Canopy"
+  ],
+  "real_field_images_used": 120,
+  "total_training_samples": 960,
+  "cv5_accuracy": 0.9698,
+  "trained_at": "2026-12-30T13:17:37.780710+00:00",
+  "honest_note": "Uses 120 real DSLR field images from rice_leaf_diseases combined with calibrated LAB/HSV/texture priors for Healthy, Weed Canopy & Non-Plant rejection. Add real labeled pest/insect field photos to boost outdoor accuracy."
+}

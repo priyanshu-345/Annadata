@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Farm Assistant</title>
+  <title>Kishan Ka Sathi · किसान का साथी</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     html,body{height:100%}
@@ -21,14 +21,14 @@
 <body class="min-h-screen flex items-center justify-center p-3">
   <div class="w-full max-w-sm h-[510px] bg-white rounded-[1.5rem] border border-neutral-200 card relative overflow-hidden flex flex-col">
     <header class="px-5 pt-4 pb-2.5 text-center border-b border-neutral-100 shrink-0">
-      <h1 class="text-base font-semibold text-neutral-900">Farm Assistant</h1>
+      <h1 class="text-base font-semibold text-neutral-900">Kishan Ka Sathi · किसान का साथी</h1>
       <div id="modeBadge" class="text-[10px] font-medium text-emerald-700 mt-0.5">तैयार · Ready (Offline + AI)</div>
     </header>
 
     <main id="chatArea" class="flex-1 overflow-y-auto px-4 pt-3 pb-4 flex flex-col gap-2.5">
       <div class="bg-white rounded-lg p-3 border border-neutral-200">
         <div class="text-[10px] font-semibold text-emerald-700">Assistant</div>
-        <div id="botReply" class="text-sm text-neutral-900 leading-relaxed">नमस्ते किसान भाई! मैं आपका अन्नदाता AI फ़ार्म असिस्टेंट हूँ। बोलकर या लिखकर फसल, रोग, खाद, मंडी भाव, मौसम, बीघा माप या सरकारी योजना के बारे में कुछ भी पूछें।</div>
+        <div id="botReply" class="text-sm text-neutral-900 leading-relaxed">नमस्ते किसान भाई! मैं हूँ <strong>किसान का साथी (Kishan Ka Sathi)</strong>। बोलकर या लिखकर फसल, रोग, खाद, मंडी भाव, मौसम, UP बीघा माप या सरकारी योजना के बारे में कुछ भी पूछें।</div>
       </div>
       <div id="history" class="flex flex-col gap-2"></div>
       <div id="status" class="text-[11px] text-neutral-500 px-1" role="status" aria-live="polite"></div>
@@ -159,7 +159,7 @@
       if (isGreetingExact || has(['kaise ho', 'kya haal', 'how are you', 'who are you', 'tum kaun', 'kaun ho', 'आप कौन', 'कैसे हो'])) {
         return hi
           ? 'नमस्ते किसान भाई! मैं ठीक हूँ और आपकी मदद के लिए तैयार हूँ। आप मुझसे फसल रोग, खाद/NPK, मिट्टी जाँच, मंडी भाव/MSP, मौसम, सिंचाई, बीघा माप या PM-KISAN / KCC योजनाओं के बारे में कुछ भी पूछ सकते हैं!'
-          : 'Namaste! I am your Annadata AI Farm Assistant. Ask me anything about crop diseases, fertilizers/NPK, soil testing, mandi prices/MSP, weather, irrigation, bigha land conversion, or PM-KISAN / KCC schemes!';
+          : 'Namaste! I am Kishan Ka Sathi — your AI Farm Assistant. Ask me anything about crop diseases, fertilizers/NPK, soil testing, mandi prices/MSP, weather, irrigation, bigha land conversion, or PM-KISAN / KCC schemes!';
       }
 
       if (has(['thank', 'shukriya', 'dhanyawad', 'dhanyavad', 'धन्यवाद', 'शुक्रिया', 'bye', 'alvida'])) {
