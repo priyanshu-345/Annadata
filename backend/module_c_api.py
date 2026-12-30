@@ -78,14 +78,17 @@ def init_crop_plans_db() -> None:
 
 def load_crop_models() -> None:
     global _crop_art, _yield_art
-    cp = MODELS_DIR / "crop_recommender.pkl"
-    if cp.is_file():
-        with cp.open("rb") as f:
-            _crop_art = pickle.load(f)
-    yp = MODELS_DIR / "yield_model.pkl"
-    if yp.is_file():
-        with yp.open("rb") as f:
-            _yield_art = pickle.load(f)
+    for attr, fname in [
+        ("_crop_art", "crop_recommender.pkl"),
+        ("_yield_art", "yield_model.pkl"),
+    ]:
+        p = MODELS_DIR / fname
+        if p.is_file():
+            try:
+                with p.open("rb") as f:
+                    globals()[attr] = pickle.load(f)
+            except Exception as exc:
+                print(f"[WARN] module_c could not load {fname}: {exc}")
 
 
 init_crop_plans_db()

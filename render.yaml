@@ -6,12 +6,12 @@ services:
     region: singapore
     branch: main
     autoDeploy: true
-    buildCommand: pip install --upgrade pip && pip install -r backend/requirements-render.txt
-    startCommand: uvicorn backend.ml.serve_api:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install --upgrade pip && pip install --no-cache-dir -r backend/requirements-render.txt
+    startCommand: uvicorn backend.ml.serve_api:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.12.7
+        value: 3.12.8
       - key: SKIP_LARGE_MODELS
         value: "1"
       - key: GEMINI_API_KEY

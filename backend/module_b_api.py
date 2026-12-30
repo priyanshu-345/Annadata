@@ -98,18 +98,18 @@ def init_soil_db() -> None:
 
 def load_soil_models() -> None:
     global _soil_type_art, _fertility_art, _fert_art
-    st_p = MODELS_DIR / "soil_type_model.pkl"
-    if st_p.is_file():
-        with st_p.open("rb") as f:
-            _soil_type_art = pickle.load(f)
-    sf_p = MODELS_DIR / "soil_fertility_model.pkl"
-    if sf_p.is_file():
-        with sf_p.open("rb") as f:
-            _fertility_art = pickle.load(f)
-    ft_p = MODELS_DIR / "fertilizer_model.pkl"
-    if ft_p.is_file():
-        with ft_p.open("rb") as f:
-            _fert_art = pickle.load(f)
+    for attr, fname in [
+        ("_soil_type_art", "soil_type_model.pkl"),
+        ("_fertility_art", "soil_fertility_model.pkl"),
+        ("_fert_art", "fertilizer_model.pkl"),
+    ]:
+        p = MODELS_DIR / fname
+        if p.is_file():
+            try:
+                with p.open("rb") as f:
+                    globals()[attr] = pickle.load(f)
+            except Exception as exc:
+                print(f"[WARN] module_b could not load {fname}: {exc}")
 
 
 init_soil_db()
