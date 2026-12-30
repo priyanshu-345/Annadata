@@ -63,10 +63,8 @@
     const savedApi = (() => {
       try { return (localStorage.getItem('annadata_api_base') || '').trim().replace(/\/+$/, ''); } catch { return ''; }
     })();
-    const API_BASE = paramApi || savedApi || (isLocalHost ? 'http://localhost:8010' : '');
-    const shouldTryBackend = Boolean(API_BASE) && (
-      isLocalHost || !/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(API_BASE)
-    );
+    const API_BASE = paramApi || savedApi || (isLocalHost ? 'http://localhost:8010' : 'https://annadata-backend-8fbk.onrender.com');
+    const shouldTryBackend = Boolean(API_BASE);
 
     // ====== State & elements ======
     let currentLang = params.get('lang')?.startsWith('en') ? 'en-IN' : 'hi-IN';
