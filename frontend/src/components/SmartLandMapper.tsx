@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { InteractiveSatelliteMap, LatLngPoint } from './InteractiveSatelliteMap';
 import { UserGpsPicker, useUserGps } from './UserGpsPicker';
+import { convertAreaUnits } from '../utils/landUnits';
 import { SectionCard, StatCard, StatusBadge } from './ui';
 import { API_BASE_URL } from '../config/apiBase';
 
@@ -376,33 +377,38 @@ export const SmartLandMapper: React.FC = () => {
         </div>
       </div>
 
-      {/* Live Area & Perimeter KPI Cards (Includes Biswa / Visha!) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label={`${standard} + Visha`}
-          value={`${bigha.toFixed(3)} Bigha`}
-          hint={`${wholeBigha} Bigha ${subUnits} Visha · Total ${totalBiswa.toFixed(2)} ${std.sub}/Visha`}
-          tone="green"
-        />
-        <StatCard
-          label="Total Biswa / Visha (बिसवा)"
-          value={`${totalBiswa.toFixed(2)} Visha`}
-          hint={`${acres.toFixed(3)} ac · ${hectares.toFixed(4)} ha`}
-          tone="amber"
-        />
-        <StatCard
-          label="Square Meter / Ft² / Gaj"
-          value={`${Math.round(sqMeters).toLocaleString('en-IN')} m²`}
-          hint={`${Math.round(sqFeet).toLocaleString('en-IN')} ft² · ${Math.round(sqYards).toLocaleString('en-IN')} Gaj`}
-          tone="sky"
-        />
-        <StatCard
-          label="Walked Edge Distance"
-          value={`${perimeterM.toFixed(1)} m`}
-          hint={`${points.length} corner(s) · ${(perimeterM * 3.28084).toFixed(0)} ft · ${(perimeterM * 1.09361).toFixed(1)} Gaj`}
-          tone="default"
-        />
-      </div>
+      {/* Live Area & Perimeter KPI Cards — BOTH UP Pucca & Kachha Bigha! */}
+      {(() => {
+        const up = convertAreaUnits(sqMeters, standard);
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <StatCard
+              label="UP पक्का बीघा (Pucca)"
+              value={`${up.puccaBigha.toFixed(2)} B`}
+              hint={up.puccaLabel}
+              tone="green"
+            />
+            <StatCard
+              label="UP कच्चा बीघा (Kachha)"
+              value={`${up.kachhaBigha.toFixed(2)} B`}
+              hint={up.kachhaLabel}
+              tone="amber"
+            />
+            <StatCard
+              label="एकड़ / वर्ग मीटर"
+              value={`${acres.toFixed(3)} ac`}
+              hint={`${Math.round(sqMeters).toLocaleString('en-IN')} m² · ${hectares.toFixed(3)} ha`}
+              tone="sky"
+            />
+            <StatCard
+              label="मेड़ की दूरी (Distance)"
+              value={`${perimeterM.toFixed(1)} m`}
+              hint={`${points.length} pins · ${(perimeterM * 3.28084).toFixed(0)} ft`}
+              tone="default"
+            />
+          </div>
+        );
+      })()}
 
       {/* Live AR Camera + GPS Edge Walking Scanner Overlay */}
       {arScannerOpen && (
@@ -418,11 +424,16 @@ export const SmartLandMapper: React.FC = () => {
             </span>
             <button onClick={() => { stopWalking(); stopArScanner(); }} className="rounded-full bg-[#DC2626] p-2 text-white shadow"><StopCircle className="h-4 w-4" /></button>
           </div>
-          <div className="absolute bottom-3 inset-x-3 grid grid-cols-3 gap-2 text-center text-white tabular-nums">
-            <div className="rounded-xl bg-black/75 backdrop-blur p-2.5"><div className="text-[10px] text-emerald-300">Bigha</div><div className="text-base font-extrabold">{bigha.toFixed(3)}</div></div>
-            <div className="rounded-xl bg-black/75 backdrop-blur p-2.5"><div className="text-[10px] text-[#FBBF24]">Biswa / Visha</div><div className="text-base font-extrabold text-[#FBBF24]">{totalBiswa.toFixed(2)}</div></div>
-            <div className="rounded-xl bg-black/75 backdrop-blur p-2.5"><div className="text-[10px] text-sky-300">Edge Distance</div><div className="text-base font-extrabold">{perimeterM.toFixed(1)} m</div></div>
-          </div>
+          {(() => {
+            const up = convertAreaUnits(sqMeters, standard);
+            return (
+              <div className="absolute bottom-3 inset-x-3 grid grid-cols-3 gap-2 text-center text-white tabular-nums">
+                <div className="rounded-xl bg-black/75 backdrop-blur p-2"><div className="text-[10px] text-emerald-300">UP पक्का</div><div className="text-base font-extrabold">{up.puccaBigha.toFixed(2)} B</div></div>
+                <div className="rounded-xl bg-black/75 backdrop-blur p-2"><div className="text-[10px] text-[#FBBF24]">UP कच्चा</div><div className="text-base font-extrabold text-[#FBBF24]">{up.kachhaBigha.toFixed(2)} B</div></div>
+                <div className="rounded-xl bg-black/75 backdrop-blur p-2"><div className="text-[10px] text-sky-300">दूरी</div><div className="text-base font-extrabold">{perimeterM.toFixed(1)} m</div></div>
+              </div>
+            );
+          })()}
         </div>
       )}
 

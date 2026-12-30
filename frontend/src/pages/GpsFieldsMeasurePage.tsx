@@ -324,35 +324,37 @@ export const GpsFieldsMeasurePage: React.FC = () => {
         ))}
       </div>
 
-      {/* Live Output KPIs — BOTH Pucca Bigha & Kachha Bigha shown together! */}
+      {/* Live Output KPIs — BOTH UP Pucca & Kachha Bigha shown together! */}
       {(() => {
-        const u = convertAreaUnits(areaSqM, standard);
+        const effDist = drawMode === 'distance_path' ? distM : Math.max(distM, ...edgeLengthsM, 0);
+        const effArea = areaSqM > 1 ? areaSqM : effDist >= 4 ? (effDist / 4) ** 2 : 0;
+        const u = convertAreaUnits(effArea, standard);
         return (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <StatCard
-              label="Pucca / Kachha Bigha"
-              value={`${u.puccaBigha.toFixed(2)} P · ${u.kachhaBigha.toFixed(2)} K`}
-              hint={`${u.puccaLabel} | ${u.kachhaLabel}`}
+              label="UP पक्का बीघा (Pucca)"
+              value={`${u.puccaBigha.toFixed(2)} B`}
+              hint={u.puccaLabel}
               icon={<Ruler className="h-4 w-4" />}
               tone="green"
             />
             <StatCard
-              label="Area (m² / ft²)"
-              value={`${Math.round(areaSqM).toLocaleString('en-IN')} m²`}
-              hint={`${Math.round(sqFeetVal).toLocaleString('en-IN')} ft² · ${Math.round(sqYardsVal).toLocaleString('en-IN')} Gaj`}
-              tone="sky"
-            />
-            <StatCard
-              label={drawMode === 'distance_path' ? 'Total Path Distance' : 'Distance / Longest Edge'}
-              value={`${(drawMode === 'distance_path' ? distM : Math.max(distM, ...edgeLengthsM, 0)).toFixed(2)} m`}
-              hint={`${((drawMode === 'distance_path' ? distM : Math.max(distM, ...edgeLengthsM, 0)) * 3.28084).toFixed(1)} ft`}
-              icon={<Navigation className="h-4 w-4" />}
+              label="UP कच्चा बीघा (Kachha)"
+              value={`${u.kachhaBigha.toFixed(2)} B`}
+              hint={u.kachhaLabel}
               tone="amber"
             />
             <StatCard
-              label="Perimeter / Acres"
-              value={`${perimM.toFixed(1)} m`}
-              hint={`${acresVal.toFixed(3)} ac · ${hectaresVal.toFixed(4)} ha`}
+              label="दूरी (Distance)"
+              value={`${effDist.toFixed(1)} m`}
+              hint={`${(effDist * 3.28084).toFixed(0)} ft · ${(effDist * 1.09361).toFixed(0)} Gaj`}
+              icon={<Navigation className="h-4 w-4" />}
+              tone="sky"
+            />
+            <StatCard
+              label={areaSqM > 1 ? 'कुल क्षेत्रफल' : 'अनुमानित क्षेत्रफल'}
+              value={`${Math.round(effArea).toLocaleString('en-IN')} m²`}
+              hint={`${u.acres.toFixed(3)} ac · ${u.hectares.toFixed(3)} ha`}
               icon={<Compass className="h-4 w-4" />}
               tone="default"
             />

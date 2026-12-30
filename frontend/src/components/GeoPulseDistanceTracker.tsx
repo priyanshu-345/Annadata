@@ -502,71 +502,73 @@ export const GeoPulseDistanceTracker: React.FC<{ onDistanceChange?: (m: number) 
         </div>
       </div>
 
-      {/* LIVE SMARTWATCH KPI STRIP */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="Live Footsteps"
-          value={steps.toLocaleString('en-IN')}
-          hint={`Stride ${strideM} m · ${cadenceSpm} steps/min`}
-          icon={<Footprints className="h-4 w-4" />}
-          tone="amber"
-        />
-        <StatCard
-          label="Walked Distance"
-          value={`${activeDistM.toFixed(1)} m`}
-          hint={`${(activeDistM * 3.28084).toFixed(0)} ft · ${(activeDistM * 1.09361).toFixed(0)} Gaj · Steps ${stepDistM.toFixed(1)} m`}
-          icon={<Navigation className="h-4 w-4" />}
-          tone="green"
-        />
-        {(() => {
-          const u = convertAreaUnits(displayAreaM2, standard);
-          return (
+      {/* LIVE SMARTWATCH KPI STRIP — BOTH UP Pucca & Kachha Bigha! */}
+      {(() => {
+        const u = convertAreaUnits(displayAreaM2, standard);
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <StatCard
-              label="Pucca & Kachha Bigha"
-              value={`${u.puccaBigha.toFixed(2)} P · ${u.kachhaBigha.toFixed(2)} K`}
-              hint={`${u.puccaLabel} | ${u.kachhaLabel}`}
+              label="कदम / दूरी (Walk)"
+              value={`${activeDistM.toFixed(1)} m`}
+              hint={`${steps.toLocaleString('en-IN')} steps · ${(activeDistM * 3.28084).toFixed(0)} ft`}
+              icon={<Footprints className="h-4 w-4" />}
               tone="sky"
             />
-          );
-        })()}
-        <StatCard
-          label={usingExactPolygon ? 'Exact GPS Polygon Area' : 'Est. Area (from Walk Perimeter)'}
-          value={`${Math.round(displayAreaM2).toLocaleString('en-IN')} m²`}
-          hint={`${acresVal.toFixed(3)} ac · ${elapsedSec}s elapsed`}
-          icon={<Activity className="h-4 w-4" />}
-          tone="default"
-        />
-      </div>
+            <StatCard
+              label="UP पक्का बीघा (Pucca)"
+              value={`${u.puccaBigha.toFixed(2)} B`}
+              hint={u.puccaLabel}
+              icon={<Navigation className="h-4 w-4" />}
+              tone="green"
+            />
+            <StatCard
+              label="UP कच्चा बीघा (Kachha)"
+              value={`${u.kachhaBigha.toFixed(2)} B`}
+              hint={u.kachhaLabel}
+              tone="amber"
+            />
+            <StatCard
+              label="क्षेत्रफल (Area)"
+              value={`${Math.round(displayAreaM2).toLocaleString('en-IN')} m²`}
+              hint={`${u.acres.toFixed(3)} ac · ${elapsedSec}s`}
+              icon={<Activity className="h-4 w-4" />}
+              tone="default"
+            />
+          </div>
+        );
+      })()}
 
-      {/* FINAL WALK-OVER SUMMARY BANNER */}
-      {walkSummary && (
-        <div className="rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
-          <div>
-            <div className="text-[10px] font-bold text-[#065F46] uppercase">Total Steps</div>
-            <div className="text-xl font-black text-[#0A2F1F] tabular-nums">{walkSummary.steps}</div>
-          </div>
-          <div>
-            <div className="text-[10px] font-bold text-[#065F46] uppercase">Total Distance</div>
-            <div className="text-xl font-black text-[#0A2F1F] tabular-nums">{walkSummary.distanceM} m</div>
-          </div>
-          <div>
-            <div className="text-[10px] font-bold text-[#065F46] uppercase">Bigha / {activeStd.subName}</div>
-            <div className="text-xl font-black text-[#059669] tabular-nums">
-              {walkSummary.wholeBigha}B · {walkSummary.biswa}V
+      {/* FINAL WALK-OVER SUMMARY BANNER — BOTH UP Pucca & Kachha Bigha! */}
+      {walkSummary && (() => {
+        const up = convertAreaUnits(walkSummary.areaM2, standard);
+        return (
+          <div className="rounded-2xl border-2 border-[#059669] bg-[#ECFDF5] p-4 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            <div>
+              <div className="text-[10px] font-bold text-[#065F46] uppercase">कदम (Steps)</div>
+              <div className="text-xl font-black text-[#0A2F1F] tabular-nums">{walkSummary.steps}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold text-[#065F46] uppercase">दूरी (Distance)</div>
+              <div className="text-xl font-black text-[#0A2F1F] tabular-nums">{walkSummary.distanceM} m</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold text-[#065F46] uppercase">UP पक्का बीघा</div>
+              <div className="text-lg font-black text-[#059669] tabular-nums">{up.puccaBigha.toFixed(2)} B</div>
+              <div className="text-[10px] text-[#065F46]">{up.puccaLabel}</div>
+            </div>
+            <div>
+              <div className="text-[10px] font-bold text-[#92400E] uppercase">UP कच्चा बीघा</div>
+              <div className="text-lg font-black text-[#D97706] tabular-nums">{up.kachhaBigha.toFixed(2)} B</div>
+              <div className="text-[10px] text-[#92400E]">{up.kachhaLabel}</div>
+            </div>
+            <div className="col-span-2 sm:col-span-1 flex flex-col justify-center">
+              <div className="text-[10px] font-bold text-[#065F46]">Area</div>
+              <div className="text-sm font-extrabold text-[#0A2F1F] tabular-nums">{Math.round(walkSummary.areaM2).toLocaleString('en-IN')} m²</div>
+              <div className="text-[10px] text-[#46574E]">{walkSummary.acres.toFixed(3)} Acre</div>
             </div>
           </div>
-          <div>
-            <div className="text-[10px] font-bold text-[#065F46] uppercase">Area (m² / Acres)</div>
-            <div className="text-base font-extrabold text-[#0A2F1F] tabular-nums">
-              {Math.round(walkSummary.areaM2).toLocaleString('en-IN')} m² ({walkSummary.acres.toFixed(3)} ac)
-            </div>
-          </div>
-          <div className="col-span-2 sm:col-span-1 flex flex-col justify-center">
-            <div className="text-[10px] font-bold text-[#065F46]">Method Used</div>
-            <div className="text-[11px] font-bold text-[#0A2F1F]">{walkSummary.modeLabel}</div>
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* PEDOMETER CALIBRATION + ALGORITHM CONTROLS */}
       <SectionCard
