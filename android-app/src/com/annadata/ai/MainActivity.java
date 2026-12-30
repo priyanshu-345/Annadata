@@ -42,7 +42,7 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
 
-    private static final String VIRTUAL_HOST = "appassets.androidplatform.net";
+    private static final String VIRTUAL_HOST = "peaceful-cassata-759cce.netlify.app";
     private static final String START_URL = "https://" + VIRTUAL_HOST + "/";
     private static final int FILE_CHOOSER_REQ = 1001;
     private static final int PERMISSIONS_REQ = 1002;
@@ -209,8 +209,14 @@ public class MainActivity extends Activity {
         body.setText("\n" + msg + "\n\nPlease make sure Android System WebView is updated.");
         body.setTextSize(14f);
         body.setTextColor(Color.WHITE);
+        android.widget.Button retry = new android.widget.Button(this);
+        retry.setText("Retry Loading App");
+        retry.setBackgroundColor(Color.parseColor("#059669"));
+        retry.setTextColor(Color.WHITE);
+        retry.setOnClickListener(v -> recreate());
         ll.addView(title);
         ll.addView(body);
+        ll.addView(retry);
         setContentView(ll);
     }
 

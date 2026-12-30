@@ -47,7 +47,6 @@ $UnalignedApk = Join-Path $BuildDir "unaligned.apk"
     -I $AndroidJar `
     --manifest (Join-Path $AppDir "AndroidManifest.xml") `
     --java (Join-Path $BuildDir "gen") `
-    -A (Join-Path $BuildDir "assets") `
     $CompiledZip
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 
@@ -64,12 +63,30 @@ $ClassFiles = Get-ChildItem -Path (Join-Path $BuildDir "classes") -Recurse -Filt
 & $D8 --min-api 24 --lib $AndroidJar --output (Join-Path $BuildDir "dex") $ClassFiles
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
-# Add classes.dex to APK zip archive using .NET ZipFile
+# Add classes.dex AND assets/www/** with STRICT POSIX forward slashes '/'!
+# (aapt2 -A on Windows stores '\' backslashes which breaks Android AssetManager.open!)
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Zip = [System.IO.Compression.ZipFile]::Open($UnalignedApk, [System.IO.Compression.ZipArchiveMode]::Update)
 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($Zip, (Join-Path $BuildDir "dex\classes.dex"), "classes.dex", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+
+$assetFiles = Get-ChildItem -Path $AssetsWww -Recurse -File
+foreach ($af in $assetFiles) {
+    $relPosix = $af.FullName.Substring($AssetsWww.Length).TrimStart('\', '/').Replace('\', '/')
+    $entryName = "assets/www/$relPosix"
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($Zip, $af.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+}
 $Zip.Dispose()
+
+# Assert assets/www/index.html exists with POSIX forward slashes and ZERO backslashes
+$CheckZip = [System.IO.Compression.ZipFile]::OpenRead($UnalignedApk)
+$BadEntries = @($CheckZip.Entries | Where-Object { $_.FullName -like "*\*" })
+$HasIndex = ($CheckZip.Entries | Where-Object { $_.FullName -eq "assets/www/index.html" }).Count -eq 1
+$TotalWww = ($CheckZip.Entries | Where-Object { $_.FullName -like "assets/www/*" }).Count
+$CheckZip.Dispose()
+if (-not $HasIndex) { throw "FATAL: assets/www/index.html missing from APK!" }
+if ($BadEntries.Count -gt 0) { throw "FATAL: Found $($BadEntries.Count) entries with Windows backslash paths in APK!" }
+Write-Host "  Verified $TotalWww POSIX assets/www/* entries (0 backslashes, index.html OK)."
 
 Write-Host "[5/6] Zipaligning APK..."
 $AlignedApk = Join-Path $BuildDir "aligned.apk"
